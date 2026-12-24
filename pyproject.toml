@@ -1,17 +1,17 @@
 [project]
 name = "morolo"
-version = "1.0.0"
-description = "Document-level PII governance extension for OpenMetadata"
+version = "1.1.0"
+description = "Finds and redacts Indian IDs and contact details in documents"
 authors = [
     {name = "Morolo Team"}
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 readme = "README.md"
 license = {text = "MIT"}
 
 [project.urls]
-Homepage = "https://github.com/morolo/morolo"
-Repository = "https://github.com/morolo/morolo"
+Homepage = "https://github.com/idhanx/Morolo"
+Repository = "https://github.com/idhanx/Morolo"
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
@@ -19,41 +19,14 @@ python_files = ["test_*.py", "*_test.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 addopts = [
     "--strict-markers",
-    "--cov=backend",
-    "--cov-report=term-missing",
-    "--cov-report=html",
 ]
-
-[tool.mypy]
-python_version = "3.10"
-warn_return_any = true
-warn_unused_configs = true
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-check_untyped_defs = true
-no_implicit_optional = true
-warn_redundant_casts = true
-warn_unused_ignores = true
-warn_no_return = true
-strict_equality = true
-
-[[tool.mypy.overrides]]
-module = [
-    "presidio_analyzer.*",
-    "presidio_anonymizer.*",
-    "pdf2image.*",
-    "pytesseract.*",
-    "docx.*",
-    "minio.*",
-    "pybreaker.*",
-]
-ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = [
@@ -72,8 +45,4 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]  # unused imports in __init__.py
-
-[tool.black]
-line-length = 100
-target-version = ['py310']
-include = '\.pyi?$'
+"backend/alembic/versions/*" = ["UP", "I001", "W291"]

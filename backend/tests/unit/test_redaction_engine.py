@@ -2,8 +2,6 @@
 
 import hashlib
 import re
-from dataclasses import dataclass
-from typing import List
 
 import pytest
 from hypothesis import given, settings
@@ -11,8 +9,7 @@ from hypothesis import strategies as st
 
 from backend.core.types import RedactionLevel
 from backend.services.pii_detector import PIIEntity
-from backend.services.redaction_engine import RedactionEngine, RedactionResult
-
+from backend.services.redaction_engine import RedactionEngine, RedactionIncompleteError
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -28,10 +25,12 @@ def make_entity(entity_type: str, start: int, end: int, confidence: float = 0.9)
         subtype="IndianGovtID" if entity_type in ("AADHAAR", "PAN", "DRIVING_LICENSE") else None,
     )
 
+ENGINE = RedactionEngine()  # building the synthetic-data provider is slow
+
 
 @pytest.fixture
 def engine() -> RedactionEngine:
-    return RedactionEngine()
+    return ENGINE
 
 
 # ---------------------------------------------------------------------------
@@ -131,9 +130,8 @@ class TestSyntheticRedaction:
         result = engine.redact(text, [entity], RedactionLevel.SYNTHETIC)
         # The replacement should be a 12-digit number (plain format)
         redacted_span = result.redacted_text[9:]
-        # Strip trailing text
         assert result.entities_redacted == 1
-        assert value not in result.redacted_text or True  # synthetic may coincidentally match
+        assert re.fullmatch(r"[2-9][0-9]{11}", redacted_span)
 
     def test_synthetic_pan_format(self, engine):
         """Synthetic PAN matches 5L+4D+1L pattern."""
@@ -198,9 +196,8 @@ class TestEmptyAndEdgeCases:
             make_entity("AADHAAR", 0, 8),
             make_entity("PAN", 4, 10),
         ]
-        # Should not raise; result may be imperfect but must not crash
         result = engine.redact(text, entities, RedactionLevel.FULL)
-        assert isinstance(result.redacted_text, str)
+        assert result.redacted_text == "[REDACTED]"
         assert result.entities_redacted == 2
 
     def test_single_char_entity_uses_full_redaction_in_light_mode(self, engine):
@@ -248,7 +245,6 @@ class TestGenerateReport:
     def test_generate_report_returns_dict(self, engine):
         """generate_report returns a dict with required fields."""
         import uuid
-        from datetime import datetime, timezone
 
         value = "ABCDE1234F"
         text = f"PAN: {value}"
@@ -327,7 +323,7 @@ def test_property_5_full_redaction_completeness(data):
     original pii_value must not appear as a substring in the redacted output.
     """
     text, entities, pii_value = data
-    engine = RedactionEngine()
+    engine = ENGINE
     result = engine.redact(text, entities, RedactionLevel.FULL)
     assert pii_value not in result.redacted_text, (
         f"Original PII value '{pii_value}' still present in redacted output: "
@@ -351,7 +347,7 @@ def test_property_4_light_redaction_format_preservation(value):
     - Last 2 chars are unchanged
     - All middle chars are '*'
     """
-    engine = RedactionEngine()
+    engine = ENGINE
     text = "prefix " + value + " suffix"
     start = 7
     end = 7 + len(value)
@@ -377,3 +373,56 @@ def test_property_4_light_redaction_format_preservation(value):
     assert all(c == "*" for c in redacted_span[2:-2]), (
         f"Middle chars not all '*': '{redacted_span[2:-2]}'"
     )
+
+
+class TestRedactAndVerify:
+    def test_every_occurrence_is_removed(self, engine):
+        text = "PAN ABCPE1234F, again ABCPE1234F"
+        result, _ = engine.redact_and_verify(
+            text, [make_entity("PAN", 4, 14)], RedactionLevel.FULL, lambda t: []
+        )
+        assert result.redacted_text == "PAN [REDACTED], again [REDACTED]"
+
+    def test_value_found_only_by_the_rescan_is_removed(self, engine):
+        text = "PAN ABCPE1234F and secret99 end"
+
+        def detect(t):
+            at = t.find("secret99")
+            return [make_entity("PAN", at, at + 8)] if at >= 0 else []
+
+        result, entities = engine.redact_and_verify(
+            text, [make_entity("PAN", 4, 14)], RedactionLevel.FULL, detect
+        )
+        assert result.redacted_text == "PAN [REDACTED] and [REDACTED] end"
+        assert len(entities) == 2
+
+    def test_refuses_to_release_text_that_never_comes_clean(self, engine):
+        def always_dirty(t):
+            at = t.rfind("word")
+            return [make_entity("PAN", at, at + 4)]
+
+        with pytest.raises(RedactionIncompleteError):
+            engine.redact_and_verify("word " * 50, [], RedactionLevel.FULL, always_dirty)
+
+    def test_synthetic_replacements_are_not_mistaken_for_leaks(self, engine):
+        text = "PAN ABCPE1234F"
+        result, _ = engine.redact_and_verify(
+            text, [make_entity("PAN", 4, 14)], RedactionLevel.SYNTHETIC,
+            lambda t: [make_entity("PAN", 4, 14)],
+        )
+        assert "ABCPE1234F" not in result.redacted_text
+
+
+@given(data=st.data())
+@settings(max_examples=300)
+def test_property_overlaps_never_corrupt_text(data):
+    """Text outside the entities survives unchanged, in order, for any overlaps."""
+    text = data.draw(st.text(alphabet="abcdefghij ", min_size=5, max_size=60))
+    entities = []
+    for _ in range(data.draw(st.integers(0, 6))):
+        start = data.draw(st.integers(0, len(text) - 1))
+        entities.append(make_entity("PAN", start, data.draw(st.integers(start + 1, len(text)))))
+    result = ENGINE.redact(text, entities, RedactionLevel.FULL)
+    covered = {i for e in entities for i in range(e.start_offset, e.end_offset)}
+    kept = "".join(c for i, c in enumerate(text) if i not in covered)
+    assert result.redacted_text.replace("[REDACTED]", "") == kept
