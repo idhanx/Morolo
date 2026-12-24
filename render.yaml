@@ -1,5 +1,6 @@
 # Public demo on Render: guests and built-in samples only, one container, no worker.
-# Files live on the container's disk and disappear on restart.
+# Files live on the container's disk and disappear on restart. Render deletes free databases
+# after a while; check its current terms.
 databases:
   - name: morolo-demo-db
     plan: free
@@ -8,7 +9,7 @@ services:
   - type: web
     name: morolo-demo-api
     runtime: docker
-    plan: starter
+    plan: free # peaks at about 340 MB with OCR
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     dockerCommand: sh -c "alembic -c backend/alembic.ini upgrade head && uvicorn backend.main:app --host 0.0.0.0 --port $PORT"

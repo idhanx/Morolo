@@ -2,12 +2,8 @@ import type { Config } from "tailwindcss";
 
 const config: Config = {
     darkMode: ["class"],
-    content: [
-        "./pages/**/*.{ts,tsx}",
-        "./components/**/*.{ts,tsx}",
-        "./app/**/*.{ts,tsx}",
-        "./src/**/*.{ts,tsx}",
-    ],
+    // types/ holds the colour maps for risk bands and highlights
+    content: ["./{app,components,lib,types}/**/*.{ts,tsx}"],
     prefix: "",
     theme: {
         container: {
