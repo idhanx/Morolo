@@ -1,0 +1,36 @@
+# Public demo on Render: guests and built-in samples only, one container, no worker.
+# Files live on the container's disk and disappear on restart.
+databases:
+  - name: morolo-demo-db
+    plan: free
+
+services:
+  - type: web
+    name: morolo-demo-api
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: sh -c "alembic -c backend/alembic.ini upgrade head && uvicorn backend.main:app --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: morolo-demo-db, property: connectionString }
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - { key: DEMO_MODE, value: "true" }
+      - { key: CELERY_TASK_ALWAYS_EAGER, value: "true" }
+      - { key: STORAGE_BACKEND, value: local }
+      - { key: RATE_LIMIT_STORAGE, value: "memory://" }
+      - key: FRONTEND_ORIGIN # URL of the web service below
+        sync: false
+
+  - type: web
+    name: morolo-demo-web
+    runtime: docker
+    plan: free
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    envVars:
+      - key: NEXT_PUBLIC_API_URL # URL of the API service above
+        sync: false
