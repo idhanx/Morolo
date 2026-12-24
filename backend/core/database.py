@@ -9,14 +9,10 @@ from backend.core.config import settings
 # Create async engine
 engine = create_async_engine(
     settings.DATABASE_URL,
-    echo=settings.DEBUG,
     pool_pre_ping=True,
     pool_size=10,
     max_overflow=20,
 )
-
-# Alias for health check and other modules that import async_engine
-async_engine = engine
 
 # Create async session factory
 AsyncSessionLocal = async_sessionmaker(
@@ -27,17 +23,14 @@ AsyncSessionLocal = async_sessionmaker(
     autoflush=False,
 )
 
-# Alias used by Celery tasks
-async_session_maker = AsyncSessionLocal
-
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """
     FastAPI dependency for database sessions.
-    
+
     Yields:
         AsyncSession: Database session
-        
+
     Example:
         @app.get("/items")
         async def get_items(db: AsyncSession = Depends(get_db)):

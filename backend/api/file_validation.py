@@ -1,7 +1,8 @@
 """File validation utilities for upload endpoints."""
 
+import io
 import logging
-from typing import Dict
+import zipfile
 
 from fastapi import HTTPException, UploadFile, status
 
@@ -13,7 +14,7 @@ logger = logging.getLogger(__name__)
 ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".docx"}
 
 # Magic bytes for file type validation
-ALLOWED_MAGIC_BYTES: Dict[str, bytes] = {
+ALLOWED_MAGIC_BYTES: dict[str, bytes] = {
     "pdf": b"%PDF",
     "png": b"\x89PNG\r\n\x1a\n",
     "jpg": b"\xff\xd8\xff",
@@ -21,8 +22,10 @@ ALLOWED_MAGIC_BYTES: Dict[str, bytes] = {
     "docx": b"PK\x03\x04",  # ZIP signature (DOCX is a ZIP archive)
 }
 
+MAX_DOCX_EXPANDED = 100 * 1024 * 1024
+
 # File size limits by type
-MAX_FILE_SIZES: Dict[str, int] = {
+MAX_FILE_SIZES: dict[str, int] = {
     "pdf": settings.MAX_FILE_SIZE_PDF,
     "png": settings.MAX_FILE_SIZE_IMAGE,
     "jpg": settings.MAX_FILE_SIZE_IMAGE,
@@ -67,30 +70,30 @@ async def validate_file(upload_file: UploadFile) -> bytes:
 
     # Check extension whitelist
     if extension not in ALLOWED_EXTENSIONS:
-        logger.warning(f"Invalid file extension: {extension} (filename: {filename})")
+        logger.warning(f"Invalid file extension: {extension}")
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail=f"Unsupported file type. Allowed: {', '.join(ALLOWED_EXTENSIONS)}",
+            detail=f"Unsupported file type. Allowed: {', '.join(sorted(ALLOWED_EXTENSIONS))}",
         )
 
     # Read file bytes
-    file_bytes = await upload_file.read()
+    max_size = MAX_FILE_SIZES[extension.lstrip(".")]
+    file_bytes = await upload_file.read(max_size + 1)
 
     # Check file size (including zero-byte check)
     file_size = len(file_bytes)
     if file_size == 0:
-        logger.warning(f"Empty file rejected: {filename}")
+        logger.warning("Empty file rejected")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="File is empty. Please upload a file with content.",
         )
-    
+
     file_type = extension.lstrip(".")
-    max_size = MAX_FILE_SIZES.get(file_type, settings.MAX_FILE_SIZE_PDF)
 
     if file_size > max_size:
         logger.warning(
-            f"File too large: {file_size} bytes (max: {max_size}, filename: {filename})"
+            f"File too large: {file_size} bytes (max: {max_size})"
         )
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -112,11 +115,22 @@ async def validate_file(upload_file: UploadFile) -> bytes:
                 detail=f"File content does not match extension. Expected {file_type} file.",
             )
 
-    logger.info(
-        f"File validated: {filename} ({file_type}, {file_size} bytes)"
-    )
+    if file_type == "docx":
+        _check_docx(file_bytes)
 
     return file_bytes
+
+
+def _check_docx(data: bytes) -> None:
+    """Reject non-Word ZIP files and files that would expand to an unsafe size."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            names = archive.namelist()
+            expanded = sum(info.file_size for info in archive.infolist())
+    except zipfile.BadZipFile:
+        names, expanded = [], 0
+    if "word/document.xml" not in names or expanded > MAX_DOCX_EXPANDED:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The file is not a usable Word document.")
 
 
 def get_file_extension(filename: str) -> str | None:
@@ -139,23 +153,3 @@ def get_file_extension(filename: str) -> str | None:
         return None
 
     return "." + filename.rsplit(".", 1)[1].lower()
-
-
-def is_allowed_extension(filename: str) -> bool:
-    """
-    Check if filename has allowed extension.
-
-    Args:
-        filename: Filename to check
-
-    Returns:
-        bool: True if extension is allowed
-
-    Example:
-        >>> is_allowed_extension("document.pdf")
-        True
-        >>> is_allowed_extension("script.exe")
-        False
-    """
-    extension = get_file_extension(filename)
-    return extension in ALLOWED_EXTENSIONS

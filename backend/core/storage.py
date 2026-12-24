@@ -1,7 +1,7 @@
 """Storage abstraction layer with MinIO and local filesystem implementations."""
 
 import os
-from datetime import timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
 
@@ -37,17 +37,12 @@ class StorageProtocol(Protocol):
         """
         ...
 
-    def generate_presigned_url(self, key: str, expiry_seconds: int = 3600) -> str:
-        """
-        Generate presigned URL for file access.
+    def delete_file(self, key: str) -> None:
+        """Delete a file. Deleting a missing file is not an error."""
+        ...
 
-        Args:
-            key: Storage key/path for the file
-            expiry_seconds: URL expiry time in seconds
-
-        Returns:
-            Presigned URL string
-        """
+    def ping(self) -> None:
+        """Raise if the storage is unreachable."""
         ...
 
 
@@ -66,23 +61,6 @@ class MinIOStorageClient:
         self.bucket = settings.MINIO_BUCKET
         self._ensure_bucket_exists()
 
-        # Separate client for presigned URLs — signs against the PUBLIC endpoint
-        # (localhost:9000) so the browser can use the URL directly.
-        # The HMAC signature includes the hostname, so we must sign with the
-        # same hostname the browser will use — rewriting after signing breaks it.
-        # We pre-cache the region to avoid a network call to localhost:9000
-        # (which isn't reachable from inside Docker).
-        public_endpoint = settings.MINIO_PUBLIC_ENDPOINT or settings.MINIO_ENDPOINT
-        self._presign_client = Minio(
-            public_endpoint,
-            access_key=settings.MINIO_ACCESS_KEY,
-            secret_key=settings.MINIO_SECRET_KEY,
-            secure=settings.MINIO_SECURE,
-        )
-        # Pre-populate region cache so presigned_get_object doesn't make a
-        # network request to localhost:9000 (unreachable from inside Docker)
-        self._presign_client._region_map[self.bucket] = "us-east-1"
-
     def _ensure_bucket_exists(self) -> None:
         """Create bucket if it doesn't exist."""
         try:
@@ -92,7 +70,7 @@ class MinIOStorageClient:
             if e.code == "BucketAlreadyOwnedByYou":
                 pass  # bucket already exists, that's fine
             else:
-                raise RuntimeError(f"Failed to ensure bucket exists: {e}")
+                raise RuntimeError(f"Failed to ensure bucket exists: {e}") from e
 
     def upload_file(self, key: str, data: bytes, content_type: str) -> None:
         """Upload file to MinIO."""
@@ -107,7 +85,7 @@ class MinIOStorageClient:
                 content_type=content_type,
             )
         except S3Error as e:
-            raise RuntimeError(f"Failed to upload file to MinIO: {e}")
+            raise RuntimeError(f"Failed to upload file to MinIO: {e}") from e
 
     def download_file(self, key: str) -> bytes:
         """Download file from MinIO."""
@@ -118,20 +96,18 @@ class MinIOStorageClient:
             response.release_conn()
             return data
         except S3Error as e:
-            raise RuntimeError(f"Failed to download file from MinIO: {e}")
+            raise RuntimeError(f"Failed to download file from MinIO: {e}") from e
 
-    def generate_presigned_url(self, key: str, expiry_seconds: int = 3600) -> str:
-        """Generate presigned URL signed against the public endpoint.
-
-        Uses _presign_client (localhost:9000) so the HMAC signature matches
-        the hostname the browser sends in the request.
-        """
+    def delete_file(self, key: str) -> None:
+        """Delete file from MinIO."""
         try:
-            return self._presign_client.presigned_get_object(
-                self.bucket, key, expires=timedelta(seconds=expiry_seconds)
-            )
+            self.client.remove_object(self.bucket, key)
         except S3Error as e:
-            raise RuntimeError(f"Failed to generate presigned URL: {e}")
+            raise RuntimeError(f"Failed to delete file from MinIO: {e}") from e
+
+    def ping(self) -> None:
+        """Raise if MinIO is unreachable."""
+        self.client.bucket_exists(self.bucket)
 
 
 class LocalStorageClient:
@@ -151,7 +127,7 @@ class LocalStorageClient:
             with open(file_path, "wb") as f:
                 f.write(data)
         except OSError as e:
-            raise RuntimeError(f"Failed to write file to local storage: {e}")
+            raise RuntimeError(f"Failed to write file to local storage: {e}") from e
 
     def download_file(self, key: str) -> bytes:
         """Download file from local filesystem."""
@@ -161,19 +137,19 @@ class LocalStorageClient:
             with open(file_path, "rb") as f:
                 return f.read()
         except OSError as e:
-            raise RuntimeError(f"Failed to read file from local storage: {e}")
+            raise RuntimeError(f"Failed to read file from local storage: {e}") from e
 
-    def generate_presigned_url(self, key: str, expiry_seconds: int = 3600) -> str:
-        """
-        Generate URL for local file access.
+    def delete_file(self, key: str) -> None:
+        """Delete file from local filesystem."""
+        (self.storage_path / key).unlink(missing_ok=True)
 
-        Note: For local storage, this returns a path that should be served
-        by FastAPI static files endpoint.
-        """
-        # Return a path that will be served by FastAPI
-        return f"/files/{key}"
+    def ping(self) -> None:
+        """Raise if the storage directory is not writable."""
+        if not os.access(self.storage_path, os.W_OK):
+            raise RuntimeError("Storage directory is not writable")
 
 
+@lru_cache(maxsize=1)
 def get_storage_client() -> StorageProtocol:
     """
     Factory function to get storage client based on configuration.
@@ -190,7 +166,3 @@ def get_storage_client() -> StorageProtocol:
             f"Invalid STORAGE_BACKEND: {settings.STORAGE_BACKEND}. "
             "Must be 'minio' or 'local'."
         )
-
-
-# Global storage client instance
-storage_client = get_storage_client()

@@ -111,14 +111,14 @@ def downgrade() -> None:
     op.drop_index('idx_audit_logs_job_timestamp', table_name='audit_logs')
     op.drop_index('idx_audit_logs_action_timestamp', table_name='audit_logs')
     op.drop_table('audit_logs')
-    
+
     op.drop_index('idx_redaction_reports_job_created', table_name='redaction_reports')
     op.drop_table('redaction_reports')
-    
+
     op.drop_index(op.f('ix_pii_entities_entity_type'), table_name='pii_entities')
     op.drop_index('idx_pii_entities_job_type', table_name='pii_entities')
     op.drop_table('pii_entities')
-    
+
     op.drop_index(op.f('ix_document_jobs_status'), table_name='document_jobs')
     op.drop_index(op.f('ix_document_jobs_file_hash'), table_name='document_jobs')
     op.drop_index('idx_document_jobs_status_created', table_name='document_jobs')

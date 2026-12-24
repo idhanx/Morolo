@@ -26,10 +26,10 @@ class RedactionLevel(str, Enum):
 class RiskBand(str, Enum):
     """Risk classification bands based on PII risk score."""
 
-    LOW = "LOW"  # 0-25
-    MEDIUM = "MEDIUM"  # 26-50
-    HIGH = "HIGH"  # 51-75
-    CRITICAL = "CRITICAL"  # 76-100
+    LOW = "LOW"  # below 5
+    MEDIUM = "MEDIUM"  # 5 to 15
+    HIGH = "HIGH"  # 15 to 30
+    CRITICAL = "CRITICAL"  # 30 and above
 
 
 class ScanType(str, Enum):
@@ -50,7 +50,7 @@ class AuditAction(str, Enum):
     INGEST_TO_OM = "INGEST_TO_OM"
     APPLY_TAGS = "APPLY_TAGS"
     CREATE_LINEAGE = "CREATE_LINEAGE"
-    APPLY_POLICY = "APPLY_POLICY"
     PROCESS = "PROCESS"
     DOWNLOAD = "DOWNLOAD"
+    VIEW_TEXT = "VIEW_TEXT"
     FAILED = "FAILED"
