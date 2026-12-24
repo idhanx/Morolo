@@ -3,14 +3,15 @@
 import logging
 import math
 from collections import defaultdict
-from dataclasses import dataclass
-from typing import Dict, List
+from dataclasses import dataclass, field
+from functools import lru_cache
 
 from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
+from presidio_analyzer.nlp_engine import NlpEngineProvider
 
 from backend.core.config import settings
 from backend.core.types import RiskBand
-from backend.services.indian_id_recognizer import get_indian_id_recognizers
+from backend.services.indian_id_recognizer import OCR_RECOGNIZERS, get_indian_id_recognizers
 
 logger = logging.getLogger(__name__)
 
@@ -30,15 +31,11 @@ class PIIEntity:
 class PIIDetectionResult:
     """Result of PII detection analysis."""
 
-    entities: List[PIIEntity]
+    entities: list[PIIEntity]
     risk_score: float
     risk_band: RiskBand
-    entity_counts: Dict[str, int]
-    risk_explanation: Dict = None  # type: ignore
-
-    def __post_init__(self):
-        if self.risk_explanation is None:
-            self.risk_explanation = {}
+    entity_counts: dict[str, int]
+    risk_explanation: dict = field(default_factory=dict)
 
 
 class PIIDetector:
@@ -80,13 +77,24 @@ class PIIDetector:
         for recognizer in get_indian_id_recognizers():
             registry.add_recognizer(recognizer)
             logger.info(f"Registered recognizer: {recognizer.name}")
-        self.analyzer = AnalyzerEngine(registry=registry)
+        # Name the model explicitly: Presidio otherwise downloads en_core_web_lg at runtime.
+        nlp_engine = NlpEngineProvider(
+            nlp_configuration={
+                "nlp_engine_name": "spacy",
+                "models": [{"lang_code": "en", "model_name": settings.SPACY_MODEL}],
+            }
+        ).create_engine()
+        self.analyzer = AnalyzerEngine(registry=registry, nlp_engine=nlp_engine)
         logger.info("PIIDetector initialized with Indian Government ID support")
 
     def detect(
-        self, text: str, language: str = "en", confidence_threshold: float | None = None
+        self,
+        text: str,
+        language: str = "en",
+        confidence_threshold: float | None = None,
+        ocr: bool = False,
     ) -> PIIDetectionResult:
-        """Detect PII entities in text."""
+        """Detect PII entities in text. Set ``ocr`` for scans, to tolerate misread characters."""
         if confidence_threshold is None:
             confidence_threshold = settings.PII_CONFIDENCE_THRESHOLD
 
@@ -96,25 +104,24 @@ class PIIDetector:
             language=language,
         )
 
+        if ocr:
+            for recognizer in OCR_RECOGNIZERS:
+                results += recognizer.analyze(text, self._PRESIDIO_ENTITIES)
+
         filtered = [r for r in results if r.score >= confidence_threshold]
 
-        entities: List[PIIEntity] = []
+        entities = []
         for result in filtered:
-            subtype = None
-            if hasattr(result, "recognition_metadata") and result.recognition_metadata:
-                subtype = result.recognition_metadata.get("subtype")
-
-            entity_type = self._ENTITY_NORMALISE.get(result.entity_type, result.entity_type)
-
-            entities.append(
-                PIIEntity(
-                    entity_type=entity_type,
-                    start_offset=result.start,
-                    end_offset=result.end,
-                    confidence=result.score,
-                    subtype=subtype,
-                )
+            entity = PIIEntity(
+                entity_type=self._ENTITY_NORMALISE.get(result.entity_type, result.entity_type),
+                start_offset=result.start,
+                end_offset=result.end,
+                confidence=result.score,
+                subtype=(result.recognition_metadata or {}).get("subtype"),
             )
+            if entity.entity_type != "PERSON" or self._clean_person(text, entity):
+                entities.append(entity)
+        entities = self._resolve_overlaps(entities)
 
         risk_score = self.calculate_risk_score(entities)
         risk_band = self._derive_risk_band(risk_score)
@@ -134,8 +141,43 @@ class PIIDetector:
             risk_explanation=risk_explanation,
         )
 
-    def _aggregate_by_type(self, entities: List[PIIEntity]) -> Dict[str, List[PIIEntity]]:
-        aggregated: Dict[str, List[PIIEntity]] = defaultdict(list)
+    # Form words the language model tends to mistake for names
+    _NOT_NAMES = {
+        "aadhaar", "aadhar", "pan", "email", "e-mail", "phone", "mobile", "whatsapp", "uidai",
+        "gstin", "invoice", "dl", "licence", "license", "redacted", "copy", "id", "applicant",
+    }
+
+    @classmethod
+    def _clean_person(cls, text: str, entity: PIIEntity) -> bool:
+        """Trim a name to its own line; reject spans that are clearly not names."""
+        value = text[entity.start_offset : entity.end_offset]
+        value = value.split("\n", 1)[0].rstrip()
+        entity.end_offset = entity.start_offset + len(value)
+        words = {w.strip("[]:.,").lower() for w in value.split()}
+        return len(value) > 1 and not any(c.isdigit() for c in value) and not words & cls._NOT_NAMES
+
+    @staticmethod
+    def _resolve_overlaps(entities: list[PIIEntity]) -> list[PIIEntity]:
+        """Keep the most confident of overlapping matches, widened to cover all of them."""
+        kept: list[PIIEntity] = []
+        ranked = sorted(
+            entities, key=lambda e: (-e.confidence, e.start_offset - e.end_offset, e.start_offset)
+        )
+        for entity in ranked:
+            for other in kept:
+                if (
+                    entity.start_offset < other.end_offset
+                    and other.start_offset < entity.end_offset
+                ):
+                    other.start_offset = min(other.start_offset, entity.start_offset)
+                    other.end_offset = max(other.end_offset, entity.end_offset)
+                    break
+            else:
+                kept.append(entity)
+        return sorted(kept, key=lambda e: e.start_offset)
+
+    def _aggregate_by_type(self, entities: list[PIIEntity]) -> dict[str, list[PIIEntity]]:
+        aggregated: dict[str, list[PIIEntity]] = defaultdict(list)
         for entity in entities:
             aggregated[entity.entity_type].append(entity)
         return dict(aggregated)
@@ -158,7 +200,7 @@ class PIIDetector:
         ({"PAN", "DRIVING_LICENSE"},      8),   # financial identity bundle
     ]
 
-    def calculate_risk_score(self, entities: List[PIIEntity]) -> float:
+    def calculate_risk_score(self, entities: list[PIIEntity]) -> float:
         """Calculate risk score with sensitivity boosts and combination awareness.
 
         Steps:
@@ -225,15 +267,7 @@ class PIIDetector:
         return final
 
     def _derive_risk_band(self, risk_score: float) -> RiskBand:
-        """Map score to band with aggressive thresholds for government IDs.
-
-        Thresholds calibrated so:
-          1 Aadhaar alone (score ~21)          → HIGH risk
-          Aadhaar + PAN (score ~45)            → CRITICAL risk
-          Full identity document               → CRITICAL risk
-        
-        Lower thresholds reflect that government IDs require immediate action.
-        """
+        """Map a score to a band. Any single government ID scores at least HIGH."""
         if risk_score < 5:
             return RiskBand.LOW
         elif risk_score < 15:
@@ -243,13 +277,13 @@ class PIIDetector:
         else:
             return RiskBand.CRITICAL
 
-    def _count_entities_by_type(self, entities: List[PIIEntity]) -> Dict[str, int]:
-        counts: Dict[str, int] = defaultdict(int)
+    def _count_entities_by_type(self, entities: list[PIIEntity]) -> dict[str, int]:
+        counts: dict[str, int] = defaultdict(int)
         for entity in entities:
             counts[entity.entity_type] += 1
         return dict(counts)
 
-    def explain_risk(self, entities: List[PIIEntity], final_score: float) -> Dict:
+    def explain_risk(self, entities: list[PIIEntity], final_score: float) -> dict:
         """Generate human-readable risk explanation.
 
         Returns a dict with:
@@ -297,3 +331,9 @@ class PIIDetector:
             "diversity_note": diversity_note,
             "unique_types": unique_types,
         }
+
+
+@lru_cache(maxsize=1)
+def get_detector() -> PIIDetector:
+    """Shared detector; loading the language model takes about a second."""
+    return PIIDetector()

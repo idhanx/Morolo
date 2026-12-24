@@ -35,7 +35,7 @@ def _verhoeff_digit(number: str) -> str:
     return str(next(x for x in range(10) if d[check][x] == 0))
 
 
-def _value(r: random.Random, kind: str) -> str:
+def _value(r: random.Random, kind: str, first: list[str], last: list[str]) -> str:
     if kind == "AADHAAR":
         raw = str(r.randint(2, 9)) + _digits(r, 10)
         raw += _verhoeff_digit(raw)
@@ -50,12 +50,12 @@ def _value(r: random.Random, kind: str) -> str:
             [f"{r.choice(STATES)}{r.randint(1, 50):02d}", str(r.randint(2000, 2024)), _digits(r, 7)]
         )
     if kind == "EMAIL":
-        return f"{r.choice(FIRST).lower()}.{r.choice(LAST).lower()}{r.randint(1, 99)}@example.com"
+        return f"{r.choice(first).lower()}.{r.choice(last).lower()}{r.randint(1, 99)}@example.com"
     if kind == "PHONE":
         number = str(r.randint(6, 9)) + _digits(r, 9)
         return r.choice([f"+91 {number[:5]} {number[5:]}", f"+91-{number}", number])
     if kind == "PERSON":
-        return f"{r.choice(FIRST)} {r.choice(LAST)}"
+        return f"{r.choice(first)} {r.choice(last)}"
     raise ValueError(kind)
 
 
@@ -68,8 +68,8 @@ TEMPLATES = {
     "PERSON": ["Name: {}", "The form was signed by {} yesterday."],
 }
 
-# Phrasings kept aside: detector rules were never tuned against these.
-HOLDOUT_TEMPLATES = {
+# Held out for the first audit, then used for tuning. Now a second tuning set.
+DEV2_TEMPLATES = {
     "AADHAAR": ["Aadhaar card - {}", "Identity proof number is {}.", "{} (Aadhaar)"],
     "PAN": ["PAN card {}", "Income tax ID: {}", "Kindly quote {} on the invoice."],
     "DRIVING_LICENSE": ["Licence No: {}", "Driver ID {}", "She showed {} at the checkpoint."],
@@ -77,6 +77,38 @@ HOLDOUT_TEMPLATES = {
     "PHONE": ["Contact No: {}", "WhatsApp {}", "His number is {}."],
     "PERSON": ["Applicant: {}", "Please ask {} to countersign."],
 }
+
+# Written after the detector rules were frozen; new wording, names and layouts.
+# If rules are ever tuned on this set, rename it and write another.
+FINAL_TEMPLATES = {
+    "AADHAAR": [
+        "UID {} verified through e-KYC",
+        "Proof of identity\n{}",
+        "| Aadhaar no. | {} |",
+        "Beneficiary linked with {} since 2021.",
+    ],
+    "PAN": ["TDS deducted against {}", "| PAN | {} |", "Quoted as {} in Form 16", "pan no {}"],
+    "DRIVING_LICENSE": [
+        "Licence\n{}",
+        "Holds permit {} valid for LMV",
+        "| DL | {} |",
+        "Driver produced {} when asked.",
+    ],
+    "EMAIL": ["Write to <{}>", "cc: {};", "| Mail | {} |"],
+    "PHONE": ["Tel. {}", "Alternate no. {}", "Ring {} after 6 pm", "| Mobile | {} |"],
+    "PERSON": [
+        "Yours sincerely,\n{}",
+        "| Name | {} |",
+        "Witnessed by {} on Monday.",
+        "{} has joined the finance team.",
+    ],
+}
+FINAL_NAMES = (
+    ["Ishaan", "Lakshmi", "Harpreet", "Farhan", "Deepika", "Suresh", "Nandini", "Joseph"],
+    ["Chatterjee", "Pillai", "Singh", "Qureshi", "Kulkarni", "Mathew", "Banerjee", "Rao"],
+)
+
+SPLITS = {"dev": TEMPLATES, "dev2": DEV2_TEMPLATES, "final": FINAL_TEMPLATES}
 
 FILLER = [
     "EMPLOYEE VERIFICATION FORM",
@@ -101,15 +133,16 @@ def _negative(r: random.Random) -> str:
     )
 
 
-def generate(n_docs: int = 200, seed: int = 42, holdout: bool = False) -> list[dict]:
+def generate(n_docs: int = 200, seed: int = 42, split: str = "dev") -> list[dict]:
     """Return ``[{"text": str, "spans": [(start, end, type), ...]}, ...]``."""
     r = random.Random(seed)
-    templates = HOLDOUT_TEMPLATES if holdout else TEMPLATES
+    templates = SPLITS[split]
+    names = FINAL_NAMES if split == "final" else (FIRST, LAST)
     docs = []
     for _ in range(n_docs):
         lines: list[tuple[str, str | None, str]] = [(r.choice(FILLER), None, "")]
         for kind in r.sample(list(templates), r.randint(0, 4)):
-            value = _value(r, kind)
+            value = _value(r, kind, *names)
             lines.append((r.choice(templates[kind]), kind, value))
         lines += [(_negative(r), None, "") for _ in range(r.randint(0, 2))]
         r.shuffle(lines)

@@ -1,194 +1,226 @@
-"""Indian Government ID recognizers for Presidio PII detection."""
+"""Presidio recognizers for Indian IDs, mobile numbers and labelled names.
 
-import logging
-from typing import List, Optional
+Scores are set so that a match clears the 0.7 default threshold only when its
+structure (checksum, state code, year) or nearby words support it.
+"""
 
-from presidio_analyzer import Pattern, PatternRecognizer, RecognizerResult
-from presidio_analyzer.predefined_recognizers import InPanRecognizer
+import re
 
-logger = logging.getLogger(__name__)
+from presidio_analyzer import EntityRecognizer, RecognizerResult
+
+STATE_CODES = (
+    "AN AP AR AS BR CG CH DD DL DN GA GJ HP HR JH JK KA KL LA LD MH ML MN MP MZ "
+    "NL OD OR PB PY RJ SK TN TR TS TG UK UA UP WB"
+).split()
+
+_D = [
+    [(i + j) % 5 if i < 5 and j < 5
+     else (i + j - 5) % 5 + 5 if i < 5
+     else (i - j) % 5 + 5 if j < 5
+     else (i - j) % 5
+     for j in range(10)]
+    for i in range(10)
+]
+_P = [list(range(10))]
+for _ in range(7):
+    _P.append([[1, 5, 7, 6, 2, 8, 3, 0, 9, 4][x] for x in _P[-1]])
 
 
-class AadhaarAliasRecognizer(PatternRecognizer):
-    """Aadhaar recognizer supporting all delimiter formats.
+def aadhaar_checksum_ok(number: str) -> bool:
+    """Verhoeff check over the 12 digits, ignoring separators."""
+    digits = [int(c) for c in number if c.isdigit()]
+    check = 0
+    for i, digit in enumerate(reversed(digits)):
+        check = _D[check][_P[i % 8][digit]]
+    return len(digits) == 12 and check == 0
 
-    Supports:
-      plain:  123456789012
-      space:  1234 5678 9012
-      hyphen: 1234-5678-9012
 
-    Note: Presidio's built-in InAadhaarRecognizer only matches 12 consecutive
-    digits (no spaces/hyphens), so we use our own patterns here.
-    """
+class RegexRecognizer(EntityRecognizer):
+    """One regular expression plus a scoring rule. Group "v", if present, is the value."""
 
-    PATTERNS = [
-        Pattern(
-            name="aadhaar_spaced",
-            regex=r"\b[2-9][0-9]{3}\s[0-9]{4}\s[0-9]{4}\b",
-            score=0.85,
-        ),
-        Pattern(
-            name="aadhaar_hyphen",
-            regex=r"\b[2-9][0-9]{3}-[0-9]{4}-[0-9]{4}\b",
-            score=0.85,
-        ),
-        Pattern(
-            name="aadhaar_plain",
-            regex=r"\b[2-9][0-9]{11}\b",
-            score=0.6,
-        ),
-    ]
+    entity = ""
+    regex: re.Pattern = re.compile(r"(?!)")
+    subtype: str | None = None
 
-    CONTEXT_WORDS = [
-        "aadhaar", "aadhar", "uid", "uidai", "unique identification",
-        "government of india", "भारत सरकार",
-    ]
+    def __init__(self) -> None:
+        super().__init__(supported_entities=[self.entity], name=type(self).__name__)
 
-    def __init__(self):
-        super().__init__(
-            supported_entity="AADHAAR",
-            patterns=self.PATTERNS,
-            context=self.CONTEXT_WORDS,
-            supported_language="en",
-            name="AadhaarAliasRecognizer",
-        )
+    def load(self) -> None:
+        """Nothing to load; required by Presidio."""
 
-    def analyze(self, text: str, entities: List[str], nlp_artifacts=None) -> List[RecognizerResult]:
-        if "AADHAAR" not in entities:
+    def score(self, value: str, before: str) -> float:
+        """Confidence for ``value``; ``before`` is the text just before it on the same line."""
+        raise NotImplementedError
+
+    def analyze(self, text, entities, nlp_artifacts=None) -> list[RecognizerResult]:
+        if self.entity not in entities:
             return []
-        try:
-            results = super().analyze(text, entities, nlp_artifacts)
-        except TypeError:
-            results = super().analyze(text, entities)
-        for result in results:
-            if not hasattr(result, "recognition_metadata") or result.recognition_metadata is None:
-                result.recognition_metadata = {}
-            result.recognition_metadata["subtype"] = "IndianGovtID"
-        logger.debug(f"Detected {len(results)} Aadhaar numbers")
+        results = []
+        for match in self.regex.finditer(text):
+            start, end = match.span("v" if "v" in self.regex.groupindex else 0)
+            before = text[max(0, start - 40):start].rsplit("\n", 1)[-1].lower()
+            score = self.score(text[start:end], before)
+            if score > 0:
+                results.append(
+                    RecognizerResult(
+                        self.entity, start, end, score,
+                        recognition_metadata={"subtype": self.subtype} if self.subtype else {},
+                    )
+                )
         return results
 
 
-class PANAliasRecognizer(InPanRecognizer):
-    """Renames IN_PAN → PAN and injects IndianGovtID subtype.
+class AadhaarRecognizer(RegexRecognizer):
+    """12 digits, optionally grouped. Needs a valid checksum or an Aadhaar label.
 
-    PAN format: [A-Z]{5}[0-9]{4}[A-Z]   e.g. ABCDE1234F
+    The label fallback matters for OCR, where one misread digit breaks the checksum.
     """
 
-    def __init__(self):
-        super().__init__()
-        self.supported_entities = ["PAN"]
-        self.name = "PANAliasRecognizer"
+    entity, subtype = "AADHAAR", "IndianGovtID"
+    regex = re.compile(r"(?<![\d-])[2-9]\d{3}[ \t-]{0,2}\d{4}[ \t-]{0,2}\d{4}(?![\d-])")
+    label = re.compile(r"aadh?aa?r|\buid(ai)?\b|आधार")
 
-    def analyze(self, text: str, entities: List[str], nlp_artifacts=None) -> List[RecognizerResult]:
-        if "PAN" not in entities:
-            return []
-        try:
-            results = super().analyze(text, ["IN_PAN"], nlp_artifacts)
-        except TypeError:
-            results = super().analyze(text, ["IN_PAN"])
-        for result in results:
-            result.entity_type = "PAN"
-            if not hasattr(result, "recognition_metadata") or result.recognition_metadata is None:
-                result.recognition_metadata = {}
-            result.recognition_metadata["subtype"] = "IndianGovtID"
-        logger.debug(f"Detected {len(results)} PAN numbers")
-        return results
+    def score(self, value: str, before: str) -> float:
+        labelled = bool(self.label.search(before))
+        if aadhaar_checksum_ok(value):
+            return 1.0 if labelled else 0.9
+        return 0.75 if labelled else 0.0
 
 
-class DrivingLicenseRecognizer(PatternRecognizer):
-    """Indian Driving License recognizer.
+class PANRecognizer(RegexRecognizer):
+    """Five letters, four digits, one letter; the 4th letter is a holder type."""
 
-    Format:  {state_code:2}{rto:2}[optional 1-2 letters]{year:4}{seq:7}
-    Examples:
-      MH02 2023 1234567
-      MH02 AB 2019 1234567 (with initials)
-      MH-02-AB-2019-1234567
-      DL14 2022 9876543
+    entity, subtype = "PAN", "IndianGovtID"
+    regex = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b", re.I)
 
-    Context words boost confidence to reduce false positives from
-    alphanumeric product codes.
-    """
-
-    PATTERNS = [
-        # MH02 AB 2019 1234567 (with optional initials + spaces)
-        Pattern(
-            name="dl_spaced_with_initials",
-            regex=r"\b[A-Z]{2}[0-9]{2}\s[A-Z]{1,2}\s[0-9]{4}\s[0-9]{7}\b",
-            score=0.8,
-        ),
-        # MH02 2019 1234567 (no initials, spaces)
-        Pattern(
-            name="dl_spaced",
-            regex=r"\b[A-Z]{2}[0-9]{2}\s[0-9]{4}\s[0-9]{7}\b",
-            score=0.75,
-        ),
-        # MH-02-AB-2019-1234567 (4 hyphen segments with initials)
-        Pattern(
-            name="dl_hyphen4_with_initials",
-            regex=r"\b[A-Z]{2}-[0-9]{2}-[A-Z]{1,2}-[0-9]{4}-[0-9]{7}\b",
-            score=0.8,
-        ),
-        # MH-02-2019-1234567 (4 hyphen segments no initials)
-        Pattern(
-            name="dl_hyphen4",
-            regex=r"\b[A-Z]{2}-[0-9]{2}-[0-9]{4}-[0-9]{7}\b",
-            score=0.75,
-        ),
-        # MH-02-20191234567 or MH-02AB20191234567 (3 hyphen segments)
-        Pattern(
-            name="dl_hyphen3",
-            regex=r"\b[A-Z]{2}-[0-9]{2}[A-Z]{0,2}-[0-9]{11}\b",
-            score=0.7,
-        ),
-        # MH02AB20191234567 (no separator)
-        Pattern(
-            name="dl_plain",
-            regex=r"\b[A-Z]{2}[0-9]{2}[A-Z]{0,2}[0-9]{4}[0-9]{7}\b",
-            score=0.65,
-        ),
-    ]
-
-    CONTEXT_WORDS = [
-        "DL",
-        "driving licence",
-        "driving license",
-        "license no",
-        "licence no",
-        "dl no",
-        "driver",
-        "transport",
-    ]
-
-    def __init__(self):
-        super().__init__(
-            supported_entity="DRIVING_LICENSE",
-            patterns=self.PATTERNS,
-            context=self.CONTEXT_WORDS,
-            supported_language="en",
-            name="DrivingLicenseRecognizer",
-        )
-
-    def analyze(self, text: str, entities: List[str], nlp_artifacts=None) -> List[RecognizerResult]:
-        if "DRIVING_LICENSE" not in entities:
-            return []
-        # FIX: PatternRecognizer.analyze filters by supported_entity internally;
-        # pass the full list so the parent's guard doesn't skip us.
-        try:
-            results = super().analyze(text, entities, nlp_artifacts)
-        except TypeError:
-            results = super().analyze(text, entities)
-        for result in results:
-            if not hasattr(result, "recognition_metadata") or result.recognition_metadata is None:
-                result.recognition_metadata = {}
-            result.recognition_metadata["subtype"] = "IndianGovtID"
-        logger.debug(f"Detected {len(results)} Driving License numbers")
-        return results
+    def score(self, value: str, before: str) -> float:
+        return 0.95 if value[3].upper() in "ABCFGHJLPT" else 0.75
 
 
-def get_indian_id_recognizers() -> List[PatternRecognizer]:
-    """Return all Indian Government ID recognizers."""
+class DrivingLicenseRecognizer(RegexRecognizer):
+    """State, RTO code, optional letters, year and 7-digit serial, with any separators."""
+
+    entity, subtype = "DRIVING_LICENSE", "IndianGovtID"
+    regex = re.compile(
+        rf"\b(?:{'|'.join(STATE_CODES)})[ -]?\d{{2}}[ -]?(?:[A-Z]{{1,2}}[ -]?)?"
+        r"(?:19|20)\d{2}[ -]?\d{7}\b",
+        re.I,
+    )
+
+    def score(self, value: str, before: str) -> float:
+        return 0.9
+
+
+class IndianMobileRecognizer(RegexRecognizer):
+    """10-digit Indian mobile number. Bare digits labelled as something else are skipped."""
+
+    entity = "PHONE_NUMBER"
+    regex = re.compile(r"(?<![\w+])(?:\+?91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}(?![\w-])")
+    other = re.compile(r"account|a/c|order|invoice|track|shipment|ticket|reference|\bref\b")
+    phone = re.compile(r"phone|mobile|contact|whats ?app|call|\btel")
+
+    def score(self, value: str, before: str) -> float:
+        if value.startswith("+91") or self.phone.search(before):
+            return 0.9
+        return 0.0 if self.other.search(before) else 0.75
+
+
+class LabelledNameRecognizer(RegexRecognizer):
+    """Capitalised words after a form label, which the statistical model often misses."""
+
+    entity = "PERSON"
+    regex = re.compile(
+        r"(?i:\b(?:name|applicant|employee|proprietor|holder|nominee|guardian|father|mother)"
+        r"(?:'s name)?)[ \t]*[:\-][ \t]*(?:(?:Mr|Mrs|Ms|Dr|Shri|Smt)\.? )?"
+        r"(?P<v>[A-Z][A-Za-z.']+(?: [A-Z][A-Za-z.']*){0,3})"
+    )
+
+    def score(self, value: str, before: str) -> float:
+        return 0.85
+
+
+def get_indian_id_recognizers() -> list[EntityRecognizer]:
+    """All custom recognizers."""
     return [
-        AadhaarAliasRecognizer(),
-        PANAliasRecognizer(),
+        AadhaarRecognizer(),
+        PANRecognizer(),
         DrivingLicenseRecognizer(),
+        IndianMobileRecognizer(),
+        LabelledNameRecognizer(),
     ]
+
+
+# --- OCR text only -------------------------------------------------------------
+# Tesseract swaps O/0 and I/1, and inserts spaces or dots inside numbers. These
+# patterns accept that, at the cost of more false alarms, so typed text skips them.
+
+_OCR_DIGIT = r"[0-9OoQIl|SB]"
+_OCR_FIX = str.maketrans("OoQIl|SB", "00011158")
+
+
+def _digits(value: str) -> int:
+    return sum(c.isdigit() for c in value)
+
+
+class OcrAadhaarRecognizer(AadhaarRecognizer):
+    """Aadhaar with misread digits or stray separators."""
+
+    regex = re.compile(rf"(?<!\w)(?:{_OCR_DIGIT}[ .\-]{{0,2}}){{11}}{_OCR_DIGIT}(?!\w)")
+
+    def score(self, value: str, before: str) -> float:
+        if _digits(value) < 9:
+            return 0.0
+        return min(super().score(value.translate(_OCR_FIX), before), 0.8)
+
+
+class OcrPANRecognizer(PANRecognizer):
+    """PAN with misread digits, a digit as last letter, or one doubled letter."""
+
+    regex = re.compile(rf"\b[A-Z]{{5,6}}{_OCR_DIGIT}{{4}}[A-Z0-9]\b")
+
+    def score(self, value: str, before: str) -> float:
+        return 0.75 if _digits(value) >= 2 else 0.0
+
+
+class OcrDrivingLicenseRecognizer(DrivingLicenseRecognizer):
+    """Licence number with misread digits or stray separators."""
+
+    regex = re.compile(
+        rf"\b(?:{'|'.join(STATE_CODES)})(?:[ .\-]{{0,2}}{_OCR_DIGIT}){{2}}"
+        rf"(?:[ .\-]?[A-Z]{{1,2}})?(?:[ .\-]{{0,2}}{_OCR_DIGIT}){{11}}(?!\w)"
+    )
+
+    def score(self, value: str, before: str) -> float:
+        return 0.75 if _digits(value) >= 9 else 0.0
+
+
+class OcrMobileRecognizer(IndianMobileRecognizer):
+    """Mobile number with misread digits or stray separators."""
+
+    regex = re.compile(
+        rf"(?<!\w)(?:\+?9[1Il][ .\-]{{0,2}})?[6-9](?:[ .\-]{{0,2}}{_OCR_DIGIT}){{9}}(?!\w)"
+    )
+
+    def score(self, value: str, before: str) -> float:
+        return min(super().score(value, before), 0.75) if _digits(value) >= 8 else 0.0
+
+
+class OcrEmailRecognizer(RegexRecognizer):
+    """Email address with a stray space inside it."""
+
+    entity = "EMAIL_ADDRESS"
+    regex = re.compile(
+        r"(?:[\w+\-]*[.\d][\w.+\-]* )?[\w.+\-]+ ?@ ?[\w\-]+(?: ?\. ?[\w\-]+)+"
+    )
+
+    def score(self, value: str, before: str) -> float:
+        return 0.8
+
+
+OCR_RECOGNIZERS = [
+    OcrAadhaarRecognizer(),
+    OcrPANRecognizer(),
+    OcrDrivingLicenseRecognizer(),
+    OcrMobileRecognizer(),
+    OcrEmailRecognizer(),
+]

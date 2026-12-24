@@ -5,6 +5,8 @@ import string
 
 from faker.providers import BaseProvider
 
+from backend.services.indian_id_recognizer import aadhaar_checksum_ok
+
 
 class IndianIDProvider(BaseProvider):
     """Custom Faker provider for Indian Government ID numbers."""
@@ -41,6 +43,9 @@ class IndianIDProvider(BaseProvider):
         remaining_digits = "".join([str(random.randint(0, 9)) for _ in range(11)])
 
         aadhaar_plain = f"{first_digit}{remaining_digits}"
+        # Break the checksum on purpose, so the value can never be someone's real number.
+        if aadhaar_checksum_ok(aadhaar_plain):
+            aadhaar_plain = aadhaar_plain[:-1] + str((int(aadhaar_plain[-1]) + 1) % 10)
 
         if format == "space":
             return f"{aadhaar_plain[:4]} {aadhaar_plain[4:8]} {aadhaar_plain[8:]}"

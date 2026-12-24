@@ -1,0 +1,43 @@
+{
+  "dataset": {
+    "type": "synthetic scans",
+    "split": "final",
+    "documents": 31,
+    "seed": 7,
+    "entities": 66
+  },
+  "per_type": {
+    "AADHAAR": {
+      "gold": 11,
+      "leaked": 0,
+      "misread_by_ocr": 0
+    },
+    "PAN": {
+      "gold": 12,
+      "leaked": 1,
+      "misread_by_ocr": 3
+    },
+    "DRIVING_LICENSE": {
+      "gold": 11,
+      "leaked": 0,
+      "misread_by_ocr": 0
+    },
+    "EMAIL": {
+      "gold": 11,
+      "leaked": 0,
+      "misread_by_ocr": 0
+    },
+    "PHONE": {
+      "gold": 12,
+      "leaked": 0,
+      "misread_by_ocr": 0
+    },
+    "PERSON": {
+      "gold": 9,
+      "leaked": 2,
+      "misread_by_ocr": 0
+    }
+  },
+  "leak_rate": 0.0455,
+  "misread_rate": 0.0455
+}

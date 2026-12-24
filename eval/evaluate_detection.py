@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Measure PII detection quality, redaction leakage and latency on synthetic data.
+"""Measure detection quality, leakage after redaction, and latency on synthetic text.
 
-Usage:  python eval/evaluate_detection.py [--docs 200] [--seed 42] [--json out.json]
-Set SPACY_MODEL to compare NER models.
+Usage:  python -m eval.evaluate_detection --split final [--docs 200] [--seed 42]
+            [--json report.json] [--max-id-leak 0] [--max-leak 0.05]
+
+Leakage is the share of true values still present in the verified, fully redacted
+text. The --max options make the command fail, so CI can use it as a gate.
 """
 
 import argparse
 import json
-import os
 import platform
 import statistics
 import sys
@@ -15,18 +17,13 @@ import time
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from backend.core.config import settings
+from backend.core.types import RedactionLevel
+from backend.services.pii_detector import get_detector
+from backend.services.redaction_engine import RedactionEngine
+from eval.dataset import SPLITS, TEMPLATES, generate
 
-from backend.core.types import RedactionLevel  # noqa: E402
-from backend.services.pii_detector import PIIDetector  # noqa: E402
-from backend.services.redaction_engine import RedactionEngine  # noqa: E402
-from eval.dataset import TEMPLATES, generate  # noqa: E402
-
-ALIASES = {"EMAIL_ADDRESS": "EMAIL", "PHONE_NUMBER": "PHONE"}
-
-
-def percentile(values: list[float], q: int) -> float:
-    return statistics.quantiles(values, n=100, method="inclusive")[q - 1]
+ID_TYPES = {"AADHAAR", "PAN", "DRIVING_LICENSE"}
 
 
 def prf(tp: int, fp: int, fn: int) -> dict:
@@ -36,52 +33,51 @@ def prf(tp: int, fp: int, fn: int) -> dict:
     return {"precision": round(p, 3), "recall": round(r, 3), "f1": round(f1, 3)}
 
 
-def evaluate(n_docs: int, seed: int, holdout: bool = False) -> dict:
-    docs = generate(n_docs, seed, holdout)
-    detector, engine = PIIDetector(), RedactionEngine()
+def evaluate(n_docs: int, seed: int, split: str) -> dict:
+    detector, engine = get_detector(), RedactionEngine()
     detector.detect("warm up")  # exclude one-off model loading from latency
+    tp, fp, fn, gold_count, leaked = Counter(), Counter(), Counter(), Counter(), Counter()
+    latencies, failures = [], 0
 
-    tp, fp, fn = Counter(), Counter(), Counter()
-    latencies, failures, gold_total, leaked = [], 0, 0, 0
-
-    for doc in docs:
+    for doc in generate(n_docs, seed, split):
         text, gold = doc["text"], {tuple(s) for s in doc["spans"]}
-        gold_total += len(gold)
+        gold_count.update(k for _, _, k in gold)
         started = time.perf_counter()
-        try:
-            found = detector.detect(text).entities
-            redacted = engine.redact(text, found, RedactionLevel.FULL).redacted_text
-        except Exception as exc:  # counted, not hidden
-            print(f"failure: {type(exc).__name__}", file=sys.stderr)
-            failures += 1
-            fn.update(kind for _, _, kind in gold)
-            continue
+        found = detector.detect(text).entities
         latencies.append((time.perf_counter() - started) * 1000)
-
-        predicted = {
-            (e.start_offset, e.end_offset, ALIASES.get(e.entity_type, e.entity_type))
-            for e in found
-        }
+        predicted = {(e.start_offset, e.end_offset, e.entity_type) for e in found}
         tp.update(k for _, _, k in predicted & gold)
         fp.update(k for _, _, k in predicted - gold)
         fn.update(k for _, _, k in gold - predicted)
-        leaked += sum(text[s:e] in redacted for s, e, _ in gold)
+        try:
+            result, _ = engine.redact_and_verify(
+                text, found, RedactionLevel.FULL, lambda t: detector.detect(t).entities
+            )
+        except Exception as e:  # counted, not hidden; nothing is released for these
+            print(f"failure: {type(e).__name__}", file=sys.stderr)
+            failures += 1
+            continue
+        leaked.update(k for s, e, k in gold if text[s:e] in result.redacted_text)
 
+    ids = sum(gold_count[k] for k in ID_TYPES)
     return {
-        "dataset": {"type": "synthetic", "documents": n_docs, "seed": seed,
-                    "templates": "holdout" if holdout else "dev", "entities": gold_total},
+        "dataset": {"type": "synthetic", "split": split, "documents": n_docs, "seed": seed,
+                    "entities": gold_count.total()},
         "matching": "exact span and type",
-        "spacy_model": os.getenv("SPACY_MODEL", "default"),
+        "spacy_model": settings.SPACY_MODEL,
         "per_type": {
-            k: {"gold": tp[k] + fn[k], **prf(tp[k], fp[k], fn[k])} for k in TEMPLATES
+            k: {"gold": gold_count[k], **prf(tp[k], fp[k], fn[k]),
+                "leak_rate": round(leaked[k] / gold_count[k], 3)}
+            for k in TEMPLATES
         },
-        "micro": prf(sum(tp.values()), sum(fp.values()), sum(fn.values())),
-        "full_redaction_leak_rate": round(leaked / gold_total, 3) if gold_total else 0.0,
-        "latency_ms": {
-            "p50": round(percentile(latencies, 50), 1),
-            "p95": round(percentile(latencies, 95), 1),
+        "micro": prf(tp.total(), fp.total(), fn.total()),
+        "leak_rate": round(leaked.total() / gold_count.total(), 4),
+        "id_leak_rate": round(sum(leaked[k] for k in ID_TYPES) / ids, 4),
+        "blocked_documents": failures,
+        "detect_latency_ms": {
+            "p50": round(statistics.median(latencies), 1),
+            "p95": round(statistics.quantiles(latencies, n=100, method="inclusive")[94], 1),
         },
-        "failure_rate": round(failures / n_docs, 3),
         "machine": f"{platform.system()} {platform.machine()}, Python {platform.python_version()}",
     }
 
@@ -90,14 +86,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--docs", type=int, default=200)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--holdout", action="store_true", help="use the held-out phrasings")
+    parser.add_argument("--split", choices=SPLITS, default="dev")
     parser.add_argument("--json", type=Path, help="also write the report to this file")
+    parser.add_argument("--max-id-leak", type=float, default=1.0)
+    parser.add_argument("--max-leak", type=float, default=1.0)
     args = parser.parse_args()
 
-    output = json.dumps(evaluate(args.docs, args.seed, args.holdout), indent=2)
+    report = evaluate(args.docs, args.seed, args.split)
+    output = json.dumps(report, indent=2)
     print(output)
     if args.json:
         args.json.write_text(output + "\n")
+    if report["id_leak_rate"] > args.max_id_leak or report["leak_rate"] > args.max_leak:
+        sys.exit("Leak rate is above the allowed maximum")
 
 
 if __name__ == "__main__":
