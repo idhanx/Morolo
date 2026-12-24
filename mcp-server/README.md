@@ -1,65 +1,39 @@
-# Morolo MCP Server
+# Morolo MCP server
 
-AI agents can query Morolo's PII document catalog via the Model Context Protocol (MCP).
+Lets an AI assistant ask about your Morolo documents: "Which of my documents are critical?",
+"What was found in document X?"
 
-## Tools
+It signs in to the Morolo API as you, so it can see only your documents. The tools return
+types, positions and scores, never document text.
 
-### `get_document_risk_score`
-Get risk score and PII breakdown for a specific document.
-
-```json
-{
-  "doc_id": "550e8400-e29b-41d4-a716-446655440001"
-}
-```
-
-Returns:
-```json
-{
-  "doc_id": "550e8400-...",
-  "filename": "aadhaar_sample.pdf",
-  "risk_score": 78.5,
-  "risk_band": "HIGH",
-  "pii_breakdown": {
-    "AADHAAR": {"count": 1, "avg_confidence": 0.95},
-    "PAN": {"count": 1, "avg_confidence": 0.92}
-  }
-}
-```
-
-### `list_pii_entities`
-List all detected PII entities in a document.
-
-```json
-{"doc_id": "550e8400-..."}
-```
-
-### `query_pii_documents`
-Find all documents with a specific risk level.
-
-```json
-{"risk_band": "HIGH", "limit": 10}
-```
-
-Returns all HIGH risk documents ordered by risk score descending.
+| Tool | Returns |
+|---|---|
+| `query_pii_documents(risk_band, limit)` | Your documents in a risk band |
+| `get_document_risk_score(doc_id)` | Score, band and count per type |
+| `list_pii_entities(doc_id)` | Type, position and confidence of each detection |
 
 ## Setup
 
 ```bash
-pip install mcp asyncpg
-
-# Set database URL
-export DATABASE_URL="postgresql://morolo:morolo_password@localhost:5432/morolo_db"
-
-# Start server
-python mcp-server/server.py
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
-## Use Cases
+Client configuration:
 
-- "Show me all HIGH risk documents uploaded this week"
-- "Which documents contain Aadhaar numbers?"
-- "What's the risk score for document X?"
-- "List all PII entities in the employee verification form"
+```json
+{
+  "mcpServers": {
+    "morolo": {
+      "command": "/path/to/Morolo/mcp-server/.venv/bin/python",
+      "args": ["/path/to/Morolo/mcp-server/server.py"],
+      "env": {
+        "MOROLO_URL": "http://localhost:8000",
+        "MOROLO_USERNAME": "you",
+        "MOROLO_PASSWORD": "your password"
+      }
+    }
+  }
+}
+```
 
-This enables natural language governance queries over Morolo's document catalog.
+Tests: `pip install pytest pytest-asyncio && pytest mcp-server` from the repository root.
