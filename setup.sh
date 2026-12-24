@@ -7,7 +7,7 @@ docker compose version >/dev/null 2>&1 || { echo "Docker with Compose v2 is requ
 docker info >/dev/null 2>&1 || { echo "Docker is not running. Start it and try again."; exit 1; }
 
 touch .env && chmod 600 .env
-for name in JWT_SECRET_KEY DB_PASSWORD MINIO_PASSWORD; do
+for name in JWT_SECRET_KEY DB_PASSWORD; do
     grep -q "^$name=" .env || echo "$name=$(openssl rand -hex 32)" >> .env
 done
 

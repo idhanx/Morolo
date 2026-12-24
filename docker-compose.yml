@@ -9,10 +9,12 @@ x-backend: &backend
   environment:
     DATABASE_URL: postgresql+asyncpg://morolo:${DB_PASSWORD:?run ./setup.sh first}@postgres:5432/morolo
     REDIS_URL: redis://redis:6379/0
-    STORAGE_BACKEND: minio
-    MINIO_ENDPOINT: minio:9000
-    MINIO_ACCESS_KEY: morolo
-    MINIO_SECRET_KEY: ${MINIO_PASSWORD:?run ./setup.sh first}
+    # "local" is the volume below; "minio" is any S3-compatible server
+    STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+    MINIO_ENDPOINT: ${MINIO_ENDPOINT:-}
+    MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-}
+    MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
+    MINIO_SECURE: ${MINIO_SECURE:-true}
     JWT_SECRET_KEY: ${JWT_SECRET_KEY:?run ./setup.sh first}
     FRONTEND_ORIGIN: http://localhost:${FRONTEND_PORT:-3000}
     DEMO_MODE: ${DEMO_MODE:-false}
@@ -21,6 +23,7 @@ x-backend: &backend
     OM_HOST: ${OM_HOST:-http://openmetadata:8585}
     OM_TOKEN: ${OM_TOKEN:-}
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  volumes: [documents:/workspace/storage]
 
 x-openmetadata: &openmetadata
   image: docker.getcollate.io/openmetadata/server:1.3.3
@@ -64,19 +67,6 @@ services:
       interval: 5s
       retries: 20
 
-  minio:
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
-    restart: unless-stopped
-    command: server /data
-    environment:
-      MINIO_ROOT_USER: morolo
-      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?run ./setup.sh first}
-    volumes: [minio_data:/data]
-    healthcheck:
-      test: mc ready local
-      interval: 5s
-      retries: 20
-
   migrate:
     <<: *backend
     restart: "no"
@@ -91,7 +81,6 @@ services:
     depends_on: &backend-deps
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
-      minio: { condition: service_healthy }
 
   worker:
     <<: *backend
@@ -158,6 +147,6 @@ services:
 volumes:
   postgres_data:
   redis_data:
-  minio_data:
+  documents:
   openmetadata_data:
   elasticsearch_data:
