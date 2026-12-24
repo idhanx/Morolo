@@ -1,5 +1,5 @@
 # ./setup.sh creates .env with random secrets and starts everything below.
-# Add OpenMetadata (needs about 3 GB more memory):
+# Add OpenMetadata (needs about 2 GB more memory):
 #   docker compose --profile openmetadata up -d
 
 x-backend: &backend

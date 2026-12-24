@@ -11,6 +11,8 @@ own output again: if personal data is still detectable, it refuses to release th
 
 ![Original and redacted text side by side](docs/images/document.png)
 
+[Watch the one-minute demo](docs/demo.mp4)
+
 ## Quick start
 
 You need Docker with Compose v2 and about 3 GB of free memory.
@@ -101,7 +103,7 @@ Not included: encryption at rest, virus scanning, HTTPS (use a reverse proxy) an
 ## Optional: OpenMetadata
 
 Morolo can register each document in [OpenMetadata](https://open-metadata.org) 1.3 with tags, risk
-score and a lineage link from original to redacted copy. It needs about 3 GB more memory.
+score and a lineage link from original to redacted copy. It needs about 2 GB more memory.
 
 ```bash
 docker compose --profile openmetadata up -d
