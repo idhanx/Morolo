@@ -1,13 +1,17 @@
 "use client";
 
 import type { AuditLogResponse } from "@/types/api";
-import { Upload, Search, Shield, Database, AlertCircle } from "lucide-react";
+import { Upload, Search, Shield, Database, AlertCircle, Download, Eye, FileText } from "lucide-react";
+import { label, parseUtc } from "@/lib/utils";
 
 const ACTION_ICONS: Record<string, React.ReactNode> = {
   UPLOAD: <Upload className="w-3.5 h-3.5" />,
   DETECT_PII: <Search className="w-3.5 h-3.5" />,
   REDACT: <Shield className="w-3.5 h-3.5" />,
   INGEST_TO_OM: <Database className="w-3.5 h-3.5" />,
+  EXTRACT_TEXT: <FileText className="w-3.5 h-3.5" />,
+  DOWNLOAD: <Download className="w-3.5 h-3.5" />,
+  VIEW_TEXT: <Eye className="w-3.5 h-3.5" />,
   FAILED: <AlertCircle className="w-3.5 h-3.5 text-red-500" />,
 };
 
@@ -28,7 +32,7 @@ export function ActivityTimeline({ logs, isLoading }: ActivityTimelineProps) {
   }
 
   if (!logs.length) {
-    return <p className="text-xs text-gray-400 italic">No activity yet.</p>;
+    return <p className="text-xs text-gray-500 italic">No activity yet.</p>;
   }
 
   return (
@@ -39,11 +43,11 @@ export function ActivityTimeline({ logs, isLoading }: ActivityTimelineProps) {
             {ACTION_ICONS[log.action] ?? <Database className="w-3.5 h-3.5" />}
           </div>
           <div className="flex-1 min-w-0">
-            <span className="font-medium text-gray-700">{log.action}</span>
-            <span className="text-gray-400 ml-1">by {log.actor}</span>
+            <span className="font-medium text-gray-700">{label(log.action)}</span>
+            <span className="text-gray-500 ml-1">by {log.actor}</span>
           </div>
-          <time className="text-gray-400 whitespace-nowrap" title={new Date(log.timestamp + "Z").toLocaleString()}>
-            {new Date(log.timestamp + "Z").toLocaleTimeString(undefined, {
+          <time className="text-gray-500 whitespace-nowrap" title={parseUtc(log.timestamp).toLocaleString()}>
+            {parseUtc(log.timestamp).toLocaleTimeString(undefined, {
               hour: "2-digit",
               minute: "2-digit",
             })}

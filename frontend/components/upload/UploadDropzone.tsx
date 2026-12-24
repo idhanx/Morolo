@@ -3,50 +3,11 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Upload, FileText, AlertCircle } from "lucide-react";
+import { Upload } from "lucide-react";
+import { errorMessage } from "@/lib/api";
+import { ALLOWED_EXTENSIONS, validateFile } from "@/lib/fileValidation";
 import { useUploadMutation } from "@/lib/queries";
 import { cn } from "@/lib/utils";
-
-const ALLOWED_EXTENSIONS = [".pdf", ".png", ".jpg", ".jpeg", ".docx"];
-const MAX_SIZES: Record<string, number> = {
-  pdf: 10 * 1024 * 1024,
-  docx: 10 * 1024 * 1024,
-  png: 5 * 1024 * 1024,
-  jpg: 5 * 1024 * 1024,
-  jpeg: 5 * 1024 * 1024,
-};
-
-// Magic bytes for client-side validation
-const MAGIC_BYTES: Record<string, number[]> = {
-  pdf: [0x25, 0x50, 0x44, 0x46], // %PDF
-  png: [0x89, 0x50, 0x4e, 0x47], // PNG
-  jpg: [0xff, 0xd8, 0xff],
-  jpeg: [0xff, 0xd8, 0xff],
-  docx: [0x50, 0x4b, 0x03, 0x04], // PK (ZIP)
-};
-
-async function validateFile(file: File): Promise<string | null> {
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-
-  if (!ALLOWED_EXTENSIONS.includes(`.${ext}`)) {
-    return `Unsupported file type. Allowed: ${ALLOWED_EXTENSIONS.join(", ")}`;
-  }
-
-  const maxSize = MAX_SIZES[ext];
-  if (file.size > maxSize) {
-    return `File too large. Max size for ${ext}: ${maxSize / 1024 / 1024}MB`;
-  }
-
-  // Check magic bytes
-  const buffer = await file.slice(0, 8).arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  const expected = MAGIC_BYTES[ext];
-  if (expected && !expected.every((b, i) => bytes[i] === b)) {
-    return `File content doesn't match extension. Expected a valid ${ext} file.`;
-  }
-
-  return null;
-}
 
 export function UploadDropzone() {
   const router = useRouter();
@@ -63,12 +24,10 @@ export function UploadDropzone() {
 
       try {
         const result = await uploadMutation.mutateAsync(file);
-        toast.success(`"${file.name}" uploaded successfully`);
+        toast.success(`"${file.name}" uploaded`);
         router.push(`/dashboard/${result.doc_id}`);
-      } catch (err: any) {
-        const message =
-          err?.response?.data?.detail ?? "Upload failed. Please try again.";
-        toast.error(message);
+      } catch (err) {
+        toast.error(errorMessage(err));
       }
     },
     [uploadMutation, router]
@@ -87,6 +46,7 @@ export function UploadDropzone() {
   const onInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
+      e.target.value = ""; // let the same file be chosen again after an error
       if (file) handleFile(file);
     },
     [handleFile]
@@ -110,6 +70,7 @@ export function UploadDropzone() {
     >
       <input
         type="file"
+        aria-label="Choose a document"
         accept={ALLOWED_EXTENSIONS.join(",")}
         onChange={onInputChange}
         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
@@ -120,7 +81,7 @@ export function UploadDropzone() {
         {uploadMutation.isPending ? (
           <>
             <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm text-gray-600">Uploading…</p>
+            <p className="text-sm text-gray-600">Uploading and processing…</p>
           </>
         ) : (
           <>
@@ -130,7 +91,7 @@ export function UploadDropzone() {
                 Drop a file here, or click to browse
               </p>
               <p className="text-xs text-gray-500 mt-1">
-                PDF, DOCX, PNG, JPG — up to 10 MB
+                PDF, DOCX, PNG, JPG — up to 10 MB (images 5 MB)
               </p>
             </div>
           </>

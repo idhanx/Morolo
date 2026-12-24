@@ -2,7 +2,7 @@
 
 import type { RiskBand, RiskScoreResponse } from "@/types/api";
 import { RISK_BAND_COLORS } from "@/types/api";
-import { cn } from "@/lib/utils";
+import { cn, label } from "@/lib/utils";
 
 interface RiskScoreCardProps {
   data: RiskScoreResponse | null | undefined;
@@ -16,7 +16,7 @@ export function RiskScoreCard({ data, isLoading }: RiskScoreCardProps) {
         <div className="h-5 bg-gray-200 rounded animate-pulse w-1/3" />
         <div className="h-12 bg-gray-200 rounded animate-pulse w-1/2" />
         <div className="space-y-2">
-          <div className="h-3 bg-gray-200 rounded anim  ate-pulse" />
+          <div className="h-3 bg-gray-200 rounded animate-pulse" />
           <div className="h-3 bg-gray-200 rounded animate-pulse w-4/5" />
         </div>
       </div>
@@ -26,7 +26,7 @@ export function RiskScoreCard({ data, isLoading }: RiskScoreCardProps) {
   if (!data) {
     return (
       <div className="rounded-lg border bg-white p-4">
-        <p className="text-sm text-gray-400 italic">
+        <p className="text-sm text-gray-500 italic">
           Risk score will appear after PII detection completes.
         </p>
       </div>
@@ -78,7 +78,7 @@ export function RiskScoreCard({ data, isLoading }: RiskScoreCardProps) {
           {Object.entries(data.pii_breakdown).map(([type, info]) => (
             <div key={type} className="space-y-1">
               <div className="flex justify-between text-xs text-gray-600">
-                <span>{type}</span>
+                <span>{label(type)}</span>
                 <span>
                   {info.count} × {(info.avg_confidence * 100).toFixed(0)}% conf
                 </span>
@@ -94,8 +94,8 @@ export function RiskScoreCard({ data, isLoading }: RiskScoreCardProps) {
         </div>
       )}
 
-      <p className="text-xs text-gray-400">
-        {data.total_entities} total PII entities detected
+      <p className="text-xs text-gray-500">
+        {data.total_entities} detected in total
       </p>
     </div>
   );

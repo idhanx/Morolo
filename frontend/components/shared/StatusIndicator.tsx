@@ -17,7 +17,7 @@ function getStepIndex(status: JobStatus): number {
     PENDING: 0,
     EXTRACTING: 1,
     PII_DETECTING: 2,
-    PII_DETECTED: 2,
+    PII_DETECTED: 3, // detection is done; waiting for the user to redact
     REDACTING: 3,
     COMPLETED: 5,  // beyond last step index so all steps show as completed
     FAILED: -1,
@@ -33,6 +33,7 @@ interface StatusIndicatorProps {
 export function StatusIndicator({ status, error }: StatusIndicatorProps) {
   const currentStep = getStepIndex(status);
   const isFailed = status === "FAILED";
+  const isWaiting = status === "PII_DETECTED";
 
   return (
     <div className="w-full">
@@ -59,7 +60,7 @@ export function StatusIndicator({ status, error }: StatusIndicatorProps) {
                     <X className="w-4 h-4" />
                   ) : isCompleted ? (
                     <Check className="w-4 h-4" />
-                  ) : isActive ? (
+                  ) : isActive && !isWaiting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     <span>{index + 1}</span>

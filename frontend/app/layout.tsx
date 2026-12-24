@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
-const inter = Inter({ subsets: ["latin"] });
-
 export const metadata: Metadata = {
-  title: "Morolo — Document PII Governance",
+  title: "Morolo — find and redact personal data in documents",
   description:
-    "Document-level PII detection, redaction, and governance for OpenMetadata. " +
-    "Detect Aadhaar, PAN, and Driving License numbers in PDFs and documents.",
+    "Finds Aadhaar, PAN and driving licence numbers, names and contact details in PDFs, " +
+    "Word files and scans, and produces a redacted copy.",
   icons: {
     icon: "/favicon.png",
   },
@@ -22,7 +19,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={inter.className}>
+      <body>
         <Providers>{children}</Providers>
       </body>
     </html>

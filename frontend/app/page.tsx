@@ -10,21 +10,21 @@ const features = [
   },
   {
     icon: <Shield className="w-6 h-6 text-green-600" />,
-    title: "Three-Level Redaction",
+    title: "Three Levels of Redaction",
     description:
-      "Light (mask middle), Full ([REDACTED]), or Synthetic (format-matching fake values). DPDP Act compliant.",
+      "Light (mask middle), Full ([REDACTED]), or Synthetic (format-matching fake values). The result is scanned again before it is released.",
   },
   {
     icon: <GitBranch className="w-6 h-6 text-purple-600" />,
-    title: "OpenMetadata Lineage",
+    title: "OpenMetadata Integration",
     description:
-      "Creates Container entities with classification tags, risk scores, and lineage edges between original and redacted versions.",
+      "Optional. Registers each document with classification tags, its risk score, and lineage from the original to the redacted version.",
   },
   {
     icon: <FileText className="w-6 h-6 text-orange-600" />,
     title: "Risk Scoring",
     description:
-      "Weighted risk formula per PII type. Automatic DPDP Act policy enforcement for HIGH and CRITICAL risk documents.",
+      "A weighted score per PII type sorts documents into LOW, MEDIUM, HIGH and CRITICAL, with an audit log of every action.",
   },
 ];
 
@@ -33,21 +33,15 @@ export default function LandingPage() {
     <main className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
       {/* Hero */}
       <section className="max-w-4xl mx-auto px-6 pt-20 pb-16 text-center">
-        <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 text-xs font-medium px-3 py-1 rounded-full mb-6">
-          <span>T-06 Governance &amp; Classification</span>
-          <span className="text-blue-400">·</span>
-          <span>T-01 MCP/AI Agents</span>
-        </div>
-
         <h1 className="text-5xl font-bold text-gray-900 mb-4 leading-tight">
-          Document PII Governance
+          Find and redact personal data
           <br />
-          <span className="text-blue-600">for OpenMetadata</span>
+          <span className="text-blue-600">in Indian documents</span>
         </h1>
 
         <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
-          OpenMetadata governs structured data. Enterprises have thousands of PDFs full of
-          Aadhaar and PAN numbers. Morolo bridges the gap.
+          Data catalogues cover tables, not the PDFs and scans full of Aadhaar and PAN numbers
+          beside them. Morolo finds that data, scores the risk, and makes a redacted copy.
         </p>
 
         <Link
@@ -57,6 +51,10 @@ export default function LandingPage() {
           Start Analyzing
           <ArrowRight className="w-5 h-5" />
         </Link>
+        <p className="text-sm text-gray-500 mt-6 max-w-xl mx-auto">
+          Morolo assists a person; it does not replace one. Automatic detection can miss things,
+          so check each redacted copy before you share it.
+        </p>
       </section>
 
       {/* Features */}
@@ -76,7 +74,7 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t py-6 text-center text-sm text-gray-400">
+      <footer className="border-t py-6 text-center text-sm text-gray-500">
         Morolo · Code Coalescence 2025 (CC10) · OpenMetadata Hackathon
       </footer>
     </main>

@@ -1,56 +1,35 @@
-# Multi-stage Next.js standalone build
-# Stage 1: Install dependencies
-FROM node:20-alpine AS deps
-
+FROM node:22-alpine AS builder
 WORKDIR /app
 
-COPY package.json package-lock.json* ./
-RUN npm ci --only=production
-
-# Stage 2: Build
-FROM node:20-alpine AS builder
-
-WORKDIR /app
-
-COPY package.json package-lock.json* ./
+COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
 
-# Ensure public directory exists (Next.js requires it)
-RUN mkdir -p public
-
-# Build Next.js standalone output
-ENV NEXT_TELEMETRY_DISABLED=1
+# Next.js writes NEXT_PUBLIC_* values into the browser bundle, so set them at build time.
+ARG NEXT_PUBLIC_API_URL=http://localhost:8000
+ARG NEXT_PUBLIC_OM_UI_URL=
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_OM_UI_URL=$NEXT_PUBLIC_OM_UI_URL \
+    NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-# Stage 3: Runtime
-FROM node:20-alpine AS runner
-
+FROM node:22-alpine
 WORKDIR /app
 
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
 
-# Create non-root user
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+COPY --from=builder --chown=node:node /app/public ./public
 
-# Copy standalone build
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-# Copy public directory (may be empty but must exist)
-RUN mkdir -p public
-COPY --from=builder /app/public ./public
-
-USER nextjs
-
+USER node
 EXPOSE 3000
 
-ENV PORT=3000
-ENV HOSTNAME="0.0.0.0"
-
-HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-    CMD wget -qO- http://localhost:3000/ || exit 1
+HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=5 \
+    CMD wget -qO /dev/null http://127.0.0.1:3000/ || exit 1
 
 CMD ["node", "server.js"]

@@ -23,9 +23,9 @@ export type AuditAction =
     | "INGEST_TO_OM"
     | "APPLY_TAGS"
     | "CREATE_LINEAGE"
-    | "APPLY_POLICY"
     | "PROCESS"
     | "DOWNLOAD"
+    | "VIEW_TEXT"
     | "FAILED";
 
 export interface PIIEntity {
@@ -34,6 +34,38 @@ export interface PIIEntity {
     end_offset: number;
     confidence: number;
     subtype: string | null;
+}
+
+export interface TokenResponse {
+    access_token: string;
+    token_type: string;
+    username: string;
+}
+
+export interface Health {
+    status: "healthy" | "unhealthy";
+    demo_mode: boolean;
+    dependencies: Record<string, string>;
+}
+
+export interface Sample {
+    name: string;
+    description: string;
+}
+
+export interface DocumentSummary {
+    id: string;
+    filename: string;
+    status: JobStatus;
+    risk_score: number | null;
+    risk_band: RiskBand | null;
+    created_at: string;
+}
+
+export interface DocumentText {
+    original: string;
+    redacted: string | null;
+    entities: PIIEntity[];
 }
 
 export interface UploadResponse {
@@ -50,13 +82,14 @@ export interface StatusResponse {
     risk_score: number | null;
     risk_band: RiskBand | null;
     pii_summary: Record<string, number>;
-    pii_entities: PIIEntity[];
     created_at: string;
     updated_at: string;
     om_entity_fqn: string | null;
     redacted_om_entity_fqn: string | null;
-    original_url: string | null;
-    redacted_url: string | null;
+    redacted_available: boolean;
+    redaction_level: RedactionLevel | null;
+    scan_type: "TEXT" | "SCANNED" | "MIXED" | null;
+    page_count: number | null;
     error: string | null;
 }
 
@@ -84,8 +117,8 @@ export interface AuditLogResponse {
     timestamp: string;
 }
 
-/** Terminal statuses — polling should stop */
-export const TERMINAL_STATUSES: JobStatus[] = ["COMPLETED", "FAILED"];
+/** The server is not working on the document: polling should stop */
+export const SETTLED_STATUSES: JobStatus[] = ["PII_DETECTED", "COMPLETED", "FAILED"];
 
 /** Risk band color mapping */
 export const RISK_BAND_COLORS: Record<RiskBand, string> = {
@@ -100,7 +133,7 @@ export const PII_ENTITY_COLORS: Record<string, string> = {
     AADHAAR: "bg-red-200",
     PAN: "bg-orange-200",
     DRIVING_LICENSE: "bg-yellow-200",
-    EMAIL_ADDRESS: "bg-blue-200",
-    PHONE_NUMBER: "bg-purple-200",
+    EMAIL: "bg-blue-200",
+    PHONE: "bg-purple-200",
     PERSON: "bg-green-200",
 };

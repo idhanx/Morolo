@@ -1,23 +1,32 @@
 "use client";
 
 import type { PIIEntity } from "@/types/api";
+import { PII_ENTITY_COLORS } from "@/types/api";
+import { cn, label } from "@/lib/utils";
 import { PIIHighlighter } from "./PIIHighlighter";
 
 interface DocumentViewerProps {
-  text: string;
+  original?: string;
+  redacted?: string | null;
   entities: PIIEntity[];
   isLoading?: boolean;
-  charCount?: number;
+  error?: string | null;
 }
 
-export function DocumentViewer({ text, entities, isLoading, charCount }: DocumentViewerProps) {
+/** Before and after, side by side. */
+export function DocumentViewer({
+  original,
+  redacted,
+  entities,
+  isLoading,
+  error,
+}: DocumentViewerProps) {
   if (isLoading) {
     return (
       <div className="rounded-lg border bg-white p-4 space-y-2">
         <div className="h-4 bg-gray-200 rounded animate-pulse w-1/3" />
         <div className="h-4 bg-gray-200 rounded animate-pulse w-full" />
         <div className="h-4 bg-gray-200 rounded animate-pulse w-5/6" />
-        <div className="h-4 bg-gray-200 rounded animate-pulse w-full" />
         <div className="h-4 bg-gray-200 rounded animate-pulse w-2/3" />
       </div>
     );
@@ -25,24 +34,23 @@ export function DocumentViewer({ text, entities, isLoading, charCount }: Documen
 
   return (
     <div className="rounded-lg border bg-white overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-2 border-b bg-gray-50">
-        <span className="text-sm font-medium text-gray-700">Extracted Text</span>
-        <div className="flex gap-4 text-xs text-gray-500">
-          <span>{(charCount ?? text.length).toLocaleString()} chars</span>
-          <span>{entities.length} PII entities</span>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="p-4 max-h-96 overflow-y-auto">
-        {text ? (
-          <PIIHighlighter text={text} entities={entities} />
-        ) : (
-          <p className="text-sm text-gray-400 italic">
-            Text will appear here after extraction completes.
-          </p>
-        )}
+      <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x">
+        <Pane title="Original" note={`${entities.length} found`}>
+          {original !== undefined ? (
+            <PIIHighlighter text={original} entities={entities} />
+          ) : (
+            <Placeholder>{error ?? "Text will appear here after detection completes."}</Placeholder>
+          )}
+        </Pane>
+        <Pane title="Redacted">
+          {redacted ? (
+            <div className="font-mono text-sm leading-relaxed whitespace-pre-wrap break-words">
+              {redacted}
+            </div>
+          ) : (
+            <Placeholder>Apply a redaction to see the result here.</Placeholder>
+          )}
+        </Pane>
       </div>
 
       {/* Legend */}
@@ -51,10 +59,12 @@ export function DocumentViewer({ text, entities, isLoading, charCount }: Documen
           {Array.from(new Set(entities.map((e) => e.entity_type))).map((type) => (
             <span
               key={type}
-              className={`text-xs px-2 py-0.5 rounded-full font-medium`}
-              style={{ backgroundColor: getEntityColor(type) }}
+              className={cn(
+                "text-xs px-2 py-0.5 rounded-full font-medium",
+                PII_ENTITY_COLORS[type] ?? "bg-gray-200"
+              )}
             >
-              {type}
+              {label(type)}
             </span>
           ))}
         </div>
@@ -63,14 +73,26 @@ export function DocumentViewer({ text, entities, isLoading, charCount }: Documen
   );
 }
 
-function getEntityColor(type: string): string {
-  const colors: Record<string, string> = {
-    AADHAAR: "#fecaca",
-    PAN: "#fed7aa",
-    DRIVING_LICENSE: "#fef08a",
-    EMAIL_ADDRESS: "#bfdbfe",
-    PHONE_NUMBER: "#e9d5ff",
-    PERSON: "#bbf7d0",
-  };
-  return colors[type] ?? "#e5e7eb";
+function Pane({
+  title,
+  note,
+  children,
+}: {
+  title: string;
+  note?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section aria-label={title} className="min-w-0">
+      <div className="flex items-center justify-between px-4 py-2 border-b bg-gray-50">
+        <h2 className="text-sm font-medium text-gray-700">{title}</h2>
+        {note && <span className="text-xs text-gray-500">{note}</span>}
+      </div>
+      <div className="p-4 max-h-[32rem] overflow-y-auto">{children}</div>
+    </section>
+  );
+}
+
+function Placeholder({ children }: { children: React.ReactNode }) {
+  return <p className="text-sm text-gray-500 italic">{children}</p>;
 }
