@@ -78,6 +78,10 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def finish(self) -> "Settings":
         """Fill derived values and refuse to run with a missing or published secret."""
+        # Hosting platforms hand out postgres:// or postgresql:// URLs
+        scheme, _, rest = self.DATABASE_URL.partition("://")
+        if scheme in ("postgres", "postgresql"):
+            self.DATABASE_URL = f"postgresql+asyncpg://{rest}"
         self.CELERY_BROKER_URL = self.CELERY_BROKER_URL or self.REDIS_URL
         self.CELERY_RESULT_BACKEND = self.CELERY_RESULT_BACKEND or self.REDIS_URL
         self.RATE_LIMIT_STORAGE = self.RATE_LIMIT_STORAGE or self.REDIS_URL

@@ -128,8 +128,20 @@ def test_status_never_contains_document_text(client, sign_in):
     assert not any(value in body for value in FORM_VALUES)
 
 
+def test_entities_and_risk_filter_carry_no_values(client, sign_in):
+    headers = sign_in()
+    doc_id = upload(client, headers)
+    entities = client.get(f"/documents/{doc_id}/entities", headers=headers)
+    assert len(entities.json()) == 6
+    assert not any(value in entities.text for value in FORM_VALUES)
+    for band, expected in (("CRITICAL", [doc_id]), ("LOW", [])):
+        rows = client.get(f"/documents?risk_band={band}", headers=headers).json()
+        assert [row["id"] for row in rows] == expected
+
+
 def requests_for(doc_id):
     return [
+        ("GET", f"/documents/{doc_id}/entities", None),
         ("GET", f"/status/{doc_id}", None),
         ("GET", f"/documents/{doc_id}/text", None),
         ("GET", f"/documents/{doc_id}/download?version=original", None),

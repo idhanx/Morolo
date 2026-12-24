@@ -24,7 +24,7 @@ from backend.api.schemas import (
 )
 from backend.core.database import get_db
 from backend.core.storage import get_storage_client
-from backend.core.types import AuditAction, JobStatus
+from backend.core.types import AuditAction, JobStatus, RiskBand
 from backend.models.db_models import AuditLog, DocumentJob, PIIEntity, User
 from backend.tasks.processing_tasks import redact_document_task
 
@@ -41,6 +41,7 @@ async def _entities(db: AsyncSession, job: DocumentJob) -> list[PIIEntity]:
 @limiter.limit(READ_LIMIT)
 async def list_documents(
     request: Request,
+    risk_band: RiskBand | None = None,
     limit: int = 50,
     offset: int = 0,
     db: AsyncSession = Depends(get_db),
@@ -54,6 +55,8 @@ async def list_documents(
         .limit(max(1, min(limit, 100)))
         .offset(max(0, offset))
     )
+    if risk_band:
+        query = query.where(DocumentJob.risk_band == risk_band.value)
     return list((await db.execute(query)).scalars())
 
 
@@ -109,6 +112,15 @@ async def get_text(
     await db.commit()
     response.headers["Cache-Control"] = "no-store"
     return body
+
+
+@router.get("/documents/{doc_id}/entities", response_model=list[PIIEntitySchema])
+@limiter.limit(READ_LIMIT)
+async def get_entities(
+    request: Request, job: DocumentJob = Depends(owned_job), db: AsyncSession = Depends(get_db)
+) -> list[PIIEntitySchema]:
+    """Type, position and confidence of each detection, without the values."""
+    return [PIIEntitySchema.model_validate(e, from_attributes=True) for e in await _entities(db, job)]
 
 
 @router.get("/risk-score/{doc_id}", response_model=RiskScoreResponse)
