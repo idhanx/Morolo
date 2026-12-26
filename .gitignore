@@ -89,3 +89,8 @@ postgresql_data/
 *.bak
 .DS_Store
 
+
+# Trained models and experiment tracking
+ml/models/
+ml/mlflow.db
+mlruns/

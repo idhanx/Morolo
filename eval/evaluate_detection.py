@@ -4,8 +4,12 @@
 Usage:  python -m eval.evaluate_detection --split final [--docs 200] [--seed 42]
             [--json report.json] [--max-id-leak 0] [--max-leak 0.05]
 
+``--split realistic`` uses the invented documents in ``eval/realistic.py``
+and ignores --docs and --seed.
+
 Leakage is the share of true values still present in the verified, fully redacted
-text. The --max options make the command fail, so CI can use it as a gate.
+text. Exposure is stricter: it also counts a value of which any letter or digit
+survived, such as a surname left behind. The --max options make the command fail, so CI can use it as a gate.
 """
 
 import argparse
@@ -21,6 +25,7 @@ from backend.core.config import settings
 from backend.core.types import RedactionLevel
 from backend.services.pii_detector import get_detector
 from backend.services.redaction_engine import RedactionEngine
+from eval import realistic
 from eval.dataset import SPLITS, TEMPLATES, generate
 
 ID_TYPES = {"AADHAAR", "PAN", "DRIVING_LICENSE"}
@@ -37,9 +42,12 @@ def evaluate(n_docs: int, seed: int, split: str) -> dict:
     detector, engine = get_detector(), RedactionEngine()
     detector.detect("warm up")  # exclude one-off model loading from latency
     tp, fp, fn, gold_count, leaked = Counter(), Counter(), Counter(), Counter(), Counter()
+    exposed = Counter()
     latencies, failures = [], 0
+    is_realistic = split == "realistic"
+    docs = realistic.load() if is_realistic else generate(n_docs, seed, split)
 
-    for doc in generate(n_docs, seed, split):
+    for doc in docs:
         text, gold = doc["text"], {tuple(s) for s in doc["spans"]}
         gold_count.update(k for _, _, k in gold)
         started = time.perf_counter()
@@ -58,20 +66,32 @@ def evaluate(n_docs: int, seed: int, split: str) -> dict:
             failures += 1
             continue
         leaked.update(k for s, e, k in gold if text[s:e] in result.redacted_text)
+        hidden = {i for start, end, _, _ in result.spans for i in range(start, end)}
+        exposed.update(
+            k for s, e, k in gold if any(text[i].isalnum() and i not in hidden for i in range(s, e))
+        )
 
     ids = sum(gold_count[k] for k in ID_TYPES)
     return {
-        "dataset": {"type": "synthetic", "split": split, "documents": n_docs, "seed": seed,
-                    "entities": gold_count.total()},
+        "dataset": {
+            **(
+                {"type": "invented, AI-drafted", "sha256": realistic.digest()}
+                if is_realistic
+                else {"type": "synthetic", "seed": seed}
+            ),
+            "split": split, "documents": len(docs), "entities": gold_count.total(),
+        },
         "matching": "exact span and type",
         "spacy_model": settings.SPACY_MODEL,
         "per_type": {
             k: {"gold": gold_count[k], **prf(tp[k], fp[k], fn[k]),
-                "leak_rate": round(leaked[k] / gold_count[k], 3)}
+                "leak_rate": round(leaked[k] / gold_count[k], 3),
+                "exposure_rate": round(exposed[k] / gold_count[k], 3)}
             for k in TEMPLATES
         },
         "micro": prf(tp.total(), fp.total(), fn.total()),
         "leak_rate": round(leaked.total() / gold_count.total(), 4),
+        "exposure_rate": round(exposed.total() / gold_count.total(), 4),
         "id_leak_rate": round(sum(leaked[k] for k in ID_TYPES) / ids, 4),
         "blocked_documents": failures,
         "detect_latency_ms": {
@@ -86,7 +106,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--docs", type=int, default=200)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--split", choices=SPLITS, default="dev")
+    parser.add_argument("--split", choices=[*SPLITS, "realistic"], default="dev")
     parser.add_argument("--json", type=Path, help="also write the report to this file")
     parser.add_argument("--max-id-leak", type=float, default=1.0)
     parser.add_argument("--max-leak", type=float, default=1.0)

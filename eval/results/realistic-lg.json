@@ -1,0 +1,75 @@
+{
+  "dataset": {
+    "type": "invented, AI-drafted",
+    "sha256": "d74b7ace765d",
+    "split": "realistic",
+    "documents": 40,
+    "entities": 248
+  },
+  "matching": "exact span and type",
+  "spacy_model": "en_core_web_lg",
+  "per_type": {
+    "AADHAAR": {
+      "gold": 11,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "leak_rate": 0.0,
+      "exposure_rate": 0.0
+    },
+    "PAN": {
+      "gold": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "leak_rate": 0.0,
+      "exposure_rate": 0.0
+    },
+    "DRIVING_LICENSE": {
+      "gold": 7,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "leak_rate": 0.0,
+      "exposure_rate": 0.0
+    },
+    "EMAIL": {
+      "gold": 14,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "leak_rate": 0.0,
+      "exposure_rate": 0.0
+    },
+    "PHONE": {
+      "gold": 31,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "leak_rate": 0.0,
+      "exposure_rate": 0.0
+    },
+    "PERSON": {
+      "gold": 175,
+      "precision": 0.72,
+      "recall": 0.674,
+      "f1": 0.696,
+      "leak_rate": 0.2,
+      "exposure_rate": 0.246
+    }
+  },
+  "micro": {
+    "precision": 0.806,
+    "recall": 0.77,
+    "f1": 0.788
+  },
+  "leak_rate": 0.1411,
+  "exposure_rate": 0.1734,
+  "id_leak_rate": 0.0,
+  "blocked_documents": 0,
+  "detect_latency_ms": {
+    "p50": 14.0,
+    "p95": 19.7
+  },
+  "machine": "Darwin arm64, Python 3.11.18"
+}

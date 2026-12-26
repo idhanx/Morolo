@@ -1,0 +1,422 @@
+=== offer-letter
+Private & Confidential
+Ref: HR/OFR/2025/0417
+
+To
+Ms. [[Thenmozhi Selvaraj]]
+14/2 Bharathiyar Street, Peelamedu, Coimbatore 641004
+
+Dear [[Thenmozhi]],
+
+Further to your interview with [[Prakash Venkataraman]] on 3 March, we are pleased to offer you the position of Process Engineer at Annapoorna Castings Pvt Ltd. Your annual CTC will be Rs. 6,40,000.
+
+Please carry your PAN card ([[PAN:^^^P^####^]]) and Aadhaar on the day of joining. For queries write to [[EMAIL:hr.desk@example.com]] or call [[Gokul]] on [[PHONE:##########]].
+
+Regards,
+[[R. Meenakshisundaram]]
+Head - Human Resources
+=== kyc-form
+CUSTOMER KYC UPDATE FORM
+Branch: Karol Bagh    Form no: 100482213377
+
+Full Name (as in ID)     [[GURPREET KAUR BHULLAR]]
+Father/Spouse Name       [[HARJINDER SINGH BHULLAR]]
+Date of birth            17/08/1984
+Aadhaar                  [[AADHAAR:#### #### ####]]
+PAN                      [[PAN:^^^P^####^]]
+Mobile                   [[PHONE:+91 ##### #####]]
+Email                    [[EMAIL:gurpreet.bhullar84@example.com]]
+Occupation               Self employed
+
+Verified by: [[Nitin Bansal]], Emp code 44871
+=== rent-agreement
+RENTAL AGREEMENT
+
+This agreement is made at Pune on this 1st day of June 2025 between [[Sudhir Madhukar Deshpande]], aged 58 years, residing at Flat 9, Sahyadri Apartments, Kothrud (hereinafter called the LICENSOR) and [[Zubair Ahmed Shaikh]], aged 31 years, holding Aadhaar No. [[AADHAAR:############]] (hereinafter called the LICENSEE).
+
+1. The monthly compensation shall be Rs. 22,500 payable by the 5th.
+2. Mr. [[Shaikh]] shall not sublet the premises.
+3. Disputes are subject to the jurisdiction of Shivajinagar courts.
+
+Witness 1: [[Ashwini Gaikwad]]
+Witness 2: [[Fr. Lawrence D'Souza]]
+=== discharge-summary
+SRI KAMAKSHI MULTISPECIALITY HOSPITAL
+DISCHARGE SUMMARY
+
+Patient: [[Mohd. Irfan Ansari]]   Age/Sex: 46/M   IP No: 25-009183
+Consultant: Dr. [[Revathi Subramaniam]]
+Admitted: 11-02-2025   Discharged: 15-02-2025
+
+Diagnosis: Type 2 diabetes mellitus with cellulitis of the left foot.
+Course: The patient was started on IV antibiotics. [[Irfan]] responded well and was reviewed by Dr. [[Thomas Kurian]] (General Surgery) on day 3.
+Advice: Tab. Metformin 500 mg twice daily. Review after 7 days.
+Emergency contact: [[Shabana Ansari]] (wife) [[PHONE:##### #####]]
+=== whatsapp-export
+12/04/25, 9:14 am - [[Bhavna]]: gm sir, dl copy bhej rahi hu
+12/04/25, 9:15 am - [[Bhavna]]: [[DL:GJ01 2016 #######]]
+12/04/25, 9:21 am - [[Jignesh Bhai Transport]]: ok received. aadhaar bhi bhej do
+12/04/25, 9:22 am - [[Bhavna]]: [[AADHAAR:#### #### ####]]
+12/04/25, 9:40 am - [[Jignesh Bhai Transport]]: [[mukesh]] ka number dena
+12/04/25, 9:41 am - [[Bhavna]]: [[PHONE:##########]] call after 5
+12/04/25, 9:43 am - [[Jignesh Bhai Transport]]: thik hai, truck Ahmedabad se kal niklega
+=== email-thread
+From: [[Aditi Raghunathan]] <[[EMAIL:aditi.r@example.org]]>
+To: [[Kabir Malhotra]] <[[EMAIL:kabir.malhotra@example.com]]>
+Cc: [[EMAIL:payroll@example.com]]
+Subject: Re: Form 16 correction
+
+Hi [[Kabir]],
+
+The PAN on my Form 16 is wrong. It should be [[PAN:^^^P^####^]]. [[Neha]] from payroll said the revised copy would come by Friday, but I have not received it.
+
+Thanks,
+[[Aditi]]
+
+On Tue, 6 May 2025, [[Kabir Malhotra]] wrote:
+> Please raise a ticket. Ticket 558120 is already closed.
+=== police-complaint
+To
+The Station House Officer
+Cyber Crime Police Station, Jayanagar, Bengaluru
+
+Sub: Complaint regarding fraudulent UPI transaction
+
+Respected Sir,
+I, [[Chandrashekar Gowda]] S/o [[Late Nanjunda Gowda]], resident of 4th Block Jayanagar, state that on 21.01.2025 I received a call from [[PHONE:+91-##########]]. The caller introduced himself as [[Rakesh Sharma]] from the electricity board and asked me to install an application. Rs. 48,900 was debited from my account within minutes.
+
+My daughter [[Spoorthi]] was present at the time. My Aadhaar number is [[AADHAAR:####-####-####]].
+
+I request you to register an FIR.
+
+Yours faithfully,
+[[Chandrashekar Gowda]]
+=== tax-invoice
+TAX INVOICE
+Lakshmi Narayana Traders
+No. 22, Mahatma Gandhi Road, Vijayawada 520010
+GSTIN 37AAKFL4471Q1ZP
+Invoice no. LNT/2025/881    Order 104477120093
+
+Bill to: Sai Krishna Enterprises, Guntur
+Kind attn: [[Mr. Koteswara Rao]]
+
+MS angle 50x50x6     1,240 kg     Rs 74,400.00
+GI sheet 0.5 mm        310 kg     Rs 26,970.00
+Total                             Rs 1,01,370.00
+
+Contact for dispatch: [[Srinu]], [[PHONE:##########]]
+For Lakshmi Narayana Traders
+Authorised signatory
+=== hr-roster
+SHIFT ROSTER - WEEK 22 - PRESS SHOP
+
+Emp ID | Name | Shift | Mobile
+10231 | [[Murugan P]] | A | [[PHONE:##########]]
+10244 | [[Lalrinpuii Hmar]] | A | [[PHONE:##########]]
+10250 | [[Bikash Kalita]] | B | [[PHONE:##########]]
+10267 | [[Sk. Rafiqul Islam]] | B | [[PHONE:##########]]
+10271 | [[Jyotsna Rani Behera]] | C | [[PHONE:##########]]
+10288 | [[Anbu]] | C | [[PHONE:##########]]
+
+Shift in-charge: [[Devendra Rawat]]
+=== school-transfer
+KENDRIYA GYAN MANDIR SENIOR SECONDARY SCHOOL
+TRANSFER CERTIFICATE
+
+TC No. 312   Admission No. 5518
+1. Name of pupil: [[Tenzin Dolma]]
+2. Mother's name: [[Pema Lhamo]]
+3. Father's name: [[Karma Wangdi Bhutia]]
+4. Date of birth: 09.11.2010
+5. Class last studied: IX B
+6. General conduct: Good
+
+Class teacher: [[Sunita Pradhan]]
+Principal: [[Dr. (Mrs.) Anuradha Chettri]]
+=== resume
+[[FARHEEN SIDDIQUI]]
+Lucknow | [[PHONE:+91 ##########]] | [[EMAIL:farheen.sid@example.net]]
+
+OBJECTIVE
+Data analyst with two years of experience in retail reporting.
+
+EXPERIENCE
+Analyst, Ganga Retail Ltd, Lucknow (2023 - present)
+- Built Power BI dashboards used by 40 stores
+- Reported to [[Vineet Tandon]], Regional Manager
+
+EDUCATION
+B.Com, Lucknow University, 2022
+Dr. A.P.J. Abdul Kalam Technical University, certificate in Python
+
+REFERENCES
+Prof. [[Kamlesh Chandra Tripathi]], [[EMAIL:kc.tripathi@example.org]]
+=== loan-sanction
+Date: 28 Nov 2024
+Loan A/c: 7718 2204 5561 0093
+
+[[Shri Balwinder Singh Gill]]
+VPO Dhudike, Moga
+
+Dear Sir,
+
+We are glad to inform you that your tractor loan of Rs. 5,80,000 has been sanctioned at 9.4% p.a. The co-applicant is [[Paramjit Kaur]] and the guarantor is [[Jaswant Rai]] (PAN [[PAN:^^^P^####^]]).
+
+Kindly submit original driving licence [[DL:PB29 20120######]] for verification. Field officer [[Rohit Kumar]] will visit on Monday.
+
+Yours truly,
+Branch Manager
+=== affidavit
+BEFORE THE NOTARY PUBLIC AT ERNAKULAM
+AFFIDAVIT
+
+I, [[Annamma Varghese]], W/o [[Varghese Mathai]], aged 63 years, residing at Puthenpurackal House, Kolenchery P.O., do hereby solemnly affirm as follows:
+
+1. That my name is recorded as [[Annamma Varghese]] in my Aadhaar card bearing number [[AADHAAR:#### #### ####]].
+2. That in my passport my name is written as [[Annamma V.]]
+3. That both names refer to one and the same person.
+
+DEPONENT
+Identified by Adv. [[K. P. Radhakrishnan Nair]]
+=== meeting-minutes
+Minutes of the residents' welfare association meeting
+Venue: Clubhouse, Nehru Enclave     Date: 14 September 2025
+
+Present: [[Col. Ranbir Hooda (Retd.)]], [[Mrs. Leela Krishnan]], [[Imran]], [[Pallavi Joglekar]], [[S. Balasubramanian]]
+
+1. [[Pallavi]] presented the accounts. Balance is Rs. 3,12,480.
+2. Lift AMC with Otis to be renewed.
+3. [[Imran]] will get three quotes for painting Tagore Block and Ambedkar Block.
+4. Complaints about parking may be sent to [[EMAIL:secretary.rwa@example.org]].
+
+Meeting closed with thanks to the chair.
+=== vendor-registration
+VENDOR REGISTRATION
+Firm: Om Sai Fabricators          Type: Proprietorship
+Proprietor: [[Dattatray Bhosale]]
+PAN of proprietor: [[PAN:^^^P^####^]]
+GSTIN: 27AAPFO2210M1ZC
+Bank a/c: 602810110004417   IFSC: MAHB0000312
+Contact person 1: [[Vaishali Bhosale]] / [[PHONE:0##########]]
+Contact person 2: [[Santosh]] / [[PHONE:##########]]
+Email: [[EMAIL:omsaifab@example.com]]
+=== driver-verification
+DRIVER VERIFICATION REPORT
+Agency: Suraksha Background Services      Case: SBS-77120
+
+Candidate [[Manoj Yadav]] was verified on 02.07.2025. The licence [[DL:UP-32 2011 #######]] is valid till 2031. The previous employer, [[Sardar Amrik Singh]] of Punjab Roadlines, confirmed three years of service. Neighbours [[Kallu Prasad]] and [[Munni Devi]] gave a good character reference.
+
+Result: CLEAR
+Verified by [[Ankit]]
+=== lab-report
+ARUNODAYA DIAGNOSTICS
+Sample ID 100293   Collected 08:10
+
+Pt. name  : [[Baby of Sangeetha]]
+Ref. by   : Dr [[M. Abdul Rahman]]
+Test                 Result     Range
+Bilirubin total      11.2       1.0 - 12.0 mg/dL
+Haemoglobin          16.8       14 - 22 g/dL
+TSH                  4.1        0.7 - 15.2
+
+Lab technician: [[Vimala]]     Pathologist: Dr [[Sourav Ghoshal]]
+=== court-notice
+IN THE COURT OF THE CIVIL JUDGE (JUNIOR DIVISION), CUTTACK
+O.S. No. 218 of 2024
+
+[[Prafulla Kumar Mohanty]]                ... Plaintiff
+Versus
+[[Sasmita Mohanty]] and another           ... Defendants
+
+NOTICE
+Whereas the plaintiff has instituted a suit for partition, you are summoned to appear in person or through a pleader on 19.12.2024 at 10.30 AM. If you fail to appear, the suit will be heard ex parte.
+
+Counsel for plaintiff: [[Shri B. N. Das]], Enrolment O-1182/2003, [[PHONE:##########]]
+=== insurance-claim
+MOTOR CLAIM INTIMATION
+Policy 3001/118830217/00/B00     Vehicle KA 05 MJ 4471
+
+Insured: [[Nagaraj Hegde]]
+Driver at the time of accident: [[Vishwanath]] (son)
+Driver licence: [[DL:KA05 2019 #######]]
+Description: While turning near Kempegowda circle, an auto hit the left door. The auto driver, [[Syed Mujeeb]], accepted fault and gave his number, [[PHONE:##### #####]].
+
+Surveyor allotted: [[Clement Pinto]]
+=== hinglish-note
+Namaste,
+kal [[Rajendra ji]] aaye the office me. unhone bola ki [[Suman Devi]] ka aadhaar [[AADHAAR:#### #### ####]] portal pe update nahi hua. please [[Deepak]] ko bolo ki [[PHONE:##########]] pe call karke confirm kare.
+pension wali file bhi pending hai, reference 118820.
+dhanyavaad
+=== bank-letter
+Dear Customer,
+
+Your request to change the registered mobile number to [[PHONE:##########]] has been received. If you did not make this request, write to [[EMAIL:care@example.com]] immediately.
+
+Account holder: [[VENKATA SUBBA REDDY MALLELA]]
+Joint holder: [[MALLELA PADMAVATHI]]
+Customer ID: 118204417
+
+Your Aadhaar ending XXXX XXXX 4410 is already linked.
+
+This is a computer generated letter and needs no signature.
+=== visitor-log
+VISITOR REGISTER - GATE 2 - 18/10/2025
+
+In     Name                 To meet             Vehicle        Phone
+0912   [[Harish Chandra Joshi]]   [[Mr. Bose]]         UK07 AB 1190   [[PHONE:##########]]
+0930   [[Fatima Bi]]             Stores              -              [[PHONE:##########]]
+1005   [[Ng. Ibomcha Singh]]     [[Ms. Tripti Saxena]]  -              [[PHONE:##########]]
+1140   Blue Dart courier    Reception           -              -
+1215   [[Albert]]              Canteen             TN38 CX 7421   -
+=== legal-heir
+OFFICE OF THE TAHSILDAR, MADURAI NORTH
+LEGAL HEIRSHIP CERTIFICATE
+
+This is to certify that [[Thiru. Karuppasamy]], son of [[Ayyanar]], died on 04.05.2024 leaving behind the following legal heirs:
+
+Sl  Name                 Relationship   Age
+1   [[Tmt. Pandiammal]]      Wife           55
+2   [[K. Vignesh]]           Son            31
+3   [[K. Kaviya]]            Daughter       27
+
+Applicant's Aadhaar: [[AADHAAR:#### #### ####]]
+=== training-attendance
+Fire safety training, Tata Nagar plant, 12 participants
+
+Trainer - [[Subhashish Mukhopadhyay]]
+Attendees: [[Ravi]], [[Sunil Oraon]], [[Phulmani Tudu]], [[Birsa Hembrom]], [[Md Kalam]], [[Geeta Mahato]]
+Absent: [[Lakhan Soren]] (leave)
+
+Feedback was good. [[Phulmani]] suggested holding the drill in Hindi and Santali. Certificates will be mailed from [[EMAIL:training.cell@example.org]].
+=== support-ticket
+Ticket 640118 | Priority: High | Product: Net banking
+
+Customer says OTP is not received on [[PHONE:##########]]. Customer verified with PAN [[PAN:^^^P^####^]].
+
+[10:02] Agent [[Ritika]]: Please confirm your registered email.
+[10:03] Customer: [[EMAIL:j.fernandes71@example.net]]
+[10:05] Agent [[Ritika]]: Thank you Mr [[Fernandes]]. I have raised it with the backend team.
+[10:41] [[Yash (L2)]]: DND was active on the number, now resolved.
+=== freelance-contract
+CONSULTING AGREEMENT
+
+Between Whitefield Analytics LLP ("Client") and [[Ishita Sen Gupta]] ("Consultant"), PAN [[PAN:^^^P^####^]], of Salt Lake, Kolkata.
+
+The Client's representative is [[Arvind Swaminathan]]. The Consultant shall deliver the churn model by 30 June 2025. Fees are Rs. 1,80,000 plus GST. Section 194J TDS applies.
+
+Neither party may assign this agreement. It is governed by the laws of India.
+
+Signed: [[Ishita Sen Gupta]]          Signed: [[A. Swaminathan]]
+=== negative-policy
+TRAVEL POLICY (REVISION 4)
+
+Employees travelling from Chennai to Rajiv Gandhi International Airport should book through the travel desk. Hotels near Sardar Patel Road and Anna Salai are preferred. Claims above Rs. 5,000 need manager approval in SAP Concur.
+
+Godrej and Mahindra guest houses may be used for stays longer than five days. Quote cost centre 4410 and order number 100923847710 on every claim.
+=== negative-bom
+BILL OF MATERIALS - ASSEMBLY ST-204
+Mark   Section        Grade      Qty   Length
+B12    ISMB 300       E250       4     5820
+C03    ISHB 200       E350       2     3110
+PL7    PL 16x220      E250       16    340
+
+Bolts: M20 grade 8.8, 64 nos. Drawing 118204-B. Weld: 6 mm fillet, E7018.
+Supplier: Jindal Steel, Raigarh. Heat no. 100447. Part code QRT-8812.
+=== negative-press
+Hyderabad: The Charminar Marathon will be held on Sunday. Roads around Necklace Road and Tank Bund will be closed until 10 am. Runners can collect bibs from the Lal Bahadur Stadium. The event is supported by Deccan Chronicle and Apollo Hospitals.
+
+Registrations opened in January and closed in March. More than 8,000 people took part last year.
+=== society-noc
+NO OBJECTION CERTIFICATE
+
+The Vasant Vihar Co-operative Housing Society has no objection to the sale of Flat B-704 by [[Mr. Percy Daruwala]] and [[Mrs. Roshan Daruwala]] to [[Hemal Ketanbhai Patel]].
+
+Dues are cleared up to March 2025. Share certificate 118 will be transferred.
+
+Hon. Secretary
+[[C. R. Venkatesh]]
+=== scholarship
+STATE SCHOLARSHIP APPLICATION 2025-26
+Applicant: [[Roshni Kumari Paswan]]
+Guardian: [[Ramvilas Paswan]] (father), farmer
+Aadhaar No: [[AADHAAR:############]]
+Bank A/c: 30022817733, Gramin Bank, Samastipur
+Phone: [[PHONE:##########]]
+Recommended by: Headmistress [[Kumari Archana]]
+Remarks: Documents checked by [[ajay kumar]], clerk
+=== farm-sale-deed
+SALE DEED (EXTRACT)
+
+The vendor [[Yellappa]], son of [[Hanumanthappa]], agrees to sell survey no. 112/3 measuring 2 acres 10 guntas at Hosakote to the purchaser [[Smt. Nirmala Devaraj]], wife of [[Devaraj M. R.]], for Rs. 34,00,000.
+
+Vendor PAN: [[PAN:^^^P^####^]]. Purchaser PAN: [[PAN:^^^P^####^]].
+East by: land of [[Muniyappa]]. West by: government road. North by: temple land. South by: canal.
+=== incident-report
+INCIDENT REPORT 25-0093
+Location: Bay 4, fabrication yard       Time: 15:40
+
+A plate slipped from the sling while [[Dinesh]] was guiding the load. [[Dinesh]] had a minor bruise on the right hand and was given first aid by nurse [[Mary Kutty]]. The crane operator [[Rajkumar Sahoo]] (licence [[DL:OD02 2014 #######]]) has been asked to repeat the rigging course.
+
+Root cause: worn sling hook. Action owner: [[Vasanth Kumar T]], due 30 May.
+=== matrimonial-bio
+BIODATA
+Name - [[Keerthana Iyengar]]
+Height - 5 ft 4 in
+Education - M.Sc. Mathematics, Madras Christian College
+Father - [[Rangarajan Iyengar]], retired LIC officer
+Mother - [[Vaidehi]], homemaker
+Brother - [[Srivatsan]], working in Toronto
+Contact - [[PHONE:##### #####]] (after 6 pm)
+Email - [[EMAIL:rangarajan.family@example.com]]
+=== courier-pod
+PROOF OF DELIVERY
+AWB 100772938451      Pieces 1      Wt 0.45 kg
+From: Navneet Publications, Ahmedabad
+To: [[Zothanpuia Ralte]], Chanmari, Aizawl [[PHONE:##########]]
+Received by: [[Lalthanmawia]] (brother)
+ID shown: DL [[DL:MZ01 2018 #######]]
+Delivery staff: [[Joel]]
+=== exam-duty
+EXAM DUTY LIST - 24 NOVEMBER - FORENOON
+Hall 101: [[Dr. V. Shanthi]], [[Mr. Arockiasamy]]
+Hall 102: [[Dr. Naseema Banu]], [[Ms. Preethi R]]
+Hall 103: [[Dr. G. Thirunavukkarasu]], [[Mr. Jerald Raj]]
+Reliever: [[Mrs. Sivagami]]
+Chief superintendent: [[Dr. P. K. Unnikrishnan]]
+Invigilators should report by 9.00 AM. Any change must be sent to [[EMAIL:coe@example.org]].
+=== property-tax
+Assessment No 100/118/00417        Ward 118
+Owner name: [[ABDUL KAREEM (LATE)]]
+Occupier: [[NOORJAHAN BEGUM]]
+Address: 7, Thiruvalluvar Nagar, Vellore
+Half year tax: Rs. 1,846
+Linked mobile: [[PHONE:##########]]
+Demand raised by bill collector [[Elumalai]]
+=== handover-email
+Hi team,
+
+I am on leave from Monday. [[Swati]] will cover onboarding and [[Mohit Aggarwal]] will handle vendor payments. For the Reliance order please speak to [[Joseph Lalhmingliana]] directly on [[PHONE:+91 ##### #####]].
+
+[[Pooja]] still needs to send her PAN; the one on file ([[PAN:^^^P^####^]]) belongs to [[Puja Kumari]].
+
+Cheers,
+[[Tanmay]]
+=== ngo-beneficiary
+Beneficiary list, sewing centre, Barmer
+
+S.No, Name, Husband/Father, Aadhaar, Phone
+1, [[Dhapu Devi]], [[Bhanwar Lal]], [[AADHAAR:#### #### ####]], [[PHONE:##########]]
+2, [[Rukhsana]], [[Yusuf Khan]], [[AADHAAR:#### #### ####]], [[PHONE:##########]]
+3, [[Santosh Kanwar]], [[Narpat Singh Rathore]], [[AADHAAR:#### #### ####]], [[PHONE:##########]]
+
+Collected by: [[Leela]] and [[Jethmal Meghwal]]
+=== passport-annexure
+ANNEXURE - NO OBJECTION FROM EMPLOYER
+
+It is certified that [[Shri Debojyoti Chakraborty]], son of [[Shri Nirmalendu Chakraborty]], is employed in this office as Junior Engineer since 04/2017. This organisation has no objection to his acquiring an Indian passport.
+
+His identity card number is 40118. Driving licence: [[DL:WB 20 2015 #######]].
+
+Signature
+[[Alok Ranjan Verma]], Executive Engineer
